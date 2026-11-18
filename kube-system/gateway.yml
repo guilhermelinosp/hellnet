@@ -109,6 +109,18 @@ spec:
         kinds:
           - group: gateway.networking.k8s.io
             kind: TCPRoute
+    - name: cassandra
+      protocol: TCP
+      port: 9042
+      allowedRoutes:
+        namespaces:
+          from: Selector
+          selector:
+            matchLabels:
+              kubernetes.io/metadata.name: tools
+        kinds:
+          - group: gateway.networking.k8s.io
+            kind: TCPRoute
 ---
 # --- Redirect global: todo HTTP -> HTTPS (308, preserva metodo) ---
 apiVersion: gateway.networking.k8s.io/v1

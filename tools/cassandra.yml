@@ -151,3 +151,19 @@ spec:
         resources:
           requests:
             storage: 10Gi
+---
+# --- CQL via Gateway hellnet (TCP passthrough, porta 9042). Endpoint: cassandra.hellnet.com.br:9042 ---
+apiVersion: gateway.networking.k8s.io/v1
+kind: TCPRoute
+metadata:
+  name: cassandra
+  namespace: tools
+spec:
+  parentRefs:
+    - name: hellnet
+      namespace: kube-system
+      sectionName: cassandra
+  rules:
+    - backendRefs:
+        - name: cassandra
+          port: 9042
