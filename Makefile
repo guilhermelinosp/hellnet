@@ -153,7 +153,7 @@ dev-tls:  ## TLS self-signed temporario ate o cert-manager emitir o certificado 
 
 gateway:  ## aplica LB-IPAM/L2 da Gateway, a GatewayClass config, a Gateway e as rotas (HTTP/HTTPS e TCPRoute)
 	@echo "[*] $(GATEWAY_FILE) (LB-IPAM, L2, GatewayClassConfig, TLS, Gateway, rotas)"
-	@kubectl apply -f cluster-gateway.yml -f $(GATEWAY_FILE)
+	@kubectl apply -f $(GATEWAY_FILE)
 	@kubectl patch gatewayclass cilium --type=merge -p '{"spec":{"parametersRef":{"group":"cilium.io","kind":"CiliumGatewayClassConfig","name":"hellnet","namespace":"kube-system"}}}'
 
 cloudflared:  ## tunel Cloudflare (precisa do secret: cloudflared/set-token.sh)
