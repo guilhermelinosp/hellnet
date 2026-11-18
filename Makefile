@@ -94,7 +94,7 @@ observability-dashboards:  ## namespace privileged (Talos PodSecurity) e ConfigM
 argocd:  ## instala Argo CD
 	@echo "[*] Argo CD ($(ARGOCD_VERSION))"
 	@kubectl create namespace argocd --dry-run=client -o yaml | kubectl apply -f -
-	@kubectl apply --server-side --force-conflicts -n argocd -f argocd/install.yml
+	@kubectl apply --server-side --force-conflicts -n argocd -f argocd/argocd.yml
 	@kubectl patch configmap argocd-cmd-params-cm -n argocd --type merge \
 		-p '{"data":{"server.insecure":"true"}}'
 	@kubectl patch configmap argocd-cm -n argocd --type merge \
