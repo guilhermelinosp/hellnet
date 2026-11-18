@@ -107,13 +107,9 @@ argocd:  ## instala Argo CD
 	@kubectl rollout status deployment/argocd-repo-server -n argocd --timeout=180s
 	@kubectl rollout status statefulset/argocd-application-controller -n argocd --timeout=180s
 
-certmgr:  ## cert-manager + aguarda cainjector
+certmgr:  ## cert-manager v1.21.1 (cert-manager/cert-manager.yml) + aguarda cainjector
 	@echo "[*] cert-manager 1.21.1"
-	@kubectl apply -f https://github.com/cert-manager/cert-manager/releases/download/v1.21.1/cert-manager.yaml
-	@if ! kubectl get deployment cert-manager -n cert-manager -o jsonpath='{.spec.template.spec.containers[0].args}' | grep -q 'dns01-recursive-nameservers='; then \
-		kubectl patch deployment cert-manager -n cert-manager --type=json \
-			-p='[{"op":"add","path":"/spec/template/spec/containers/0/args/-","value":"--dns01-recursive-nameservers=1.1.1.1:53,8.8.8.8:53"},{"op":"add","path":"/spec/template/spec/containers/0/args/-","value":"--dns01-recursive-nameservers-only"}]'; \
-	fi
+	@kubectl apply -f cert-manager/cert-manager.yml
 	@kubectl wait --for=condition=Ready pod -n cert-manager -l app.kubernetes.io/component=cainjector --timeout=120s
 
 metrics:  ## metrics-server v0.9.0 (kubectl top); argumentos do Talos aplicados de forma idempotente (o apply do upstream os zera)
