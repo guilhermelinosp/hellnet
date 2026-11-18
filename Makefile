@@ -26,7 +26,7 @@ HELLNET_APP_KEY ?= $(HOME)/Downloads/hellnet-actions.2026-09-13.private-key.pem
 CF_API_TOKEN   ?=
 
 .PHONY: help up net crd cilium certmgr metrics kube-state-metrics addons tools observability argocd \
-        cloudflare dev-tls gateway cloudflared cnpg cnpg-barman postgres-secret rabbitmq-init fast-secrets argocd-notifications fast-apps fast-test dns forward forward-stop tailscale keda vpa autoscaling smtp verify backup
+        cloudflare dev-tls gateway cloudflared cnpg cnpg-barman postgres-secret rabbitmq-init argocd-notifications dns forward forward-stop tailscale keda vpa autoscaling smtp verify backup
 
 help:  ## lista os comandos
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | \
@@ -206,21 +206,11 @@ rabbitmq-init:  ## rabbitmq: garante os usuarios guest/guest (admin) e o usuario
 	  kubectl -n tools exec rabbitmq-0 -- rabbitmqctl set_user_tags "$$u" administrator >/dev/null && \
 	  kubectl -n tools exec rabbitmq-0 -- rabbitmqctl set_permissions -p / "$$u" ".*" ".*" ".*" >/dev/null && echo "usuario $$u criado"; }
 
-fast-secrets:  ## secret fast-database (ns fast) a partir do postgres-credentials; nenhum valor e impresso
-	@bash fast/bootstrap-secrets.sh
-
 argocd-notifications:  ## notificacoes do Argo CD -> commit status do GitHub (chave do app hellnet-actions em HELLNET_APP_KEY)
 	@test -f "$(HELLNET_APP_KEY)" || { echo "[!] defina HELLNET_APP_KEY=<caminho da chave .pem do app hellnet-actions>"; exit 1; }
 	@kubectl -n argocd patch secret argocd-notifications-secret --type merge -p "$$(printf '{"stringData":{"github-privateKey":%s}}' "$$(python3 -c 'import json,sys;print(json.dumps(open(sys.argv[1]).read()))' "$(HELLNET_APP_KEY)")")" >/dev/null
 	@kubectl apply -f argocd/notifications.yaml
 	@kubectl -n argocd rollout restart deploy/argocd-notifications-controller >/dev/null && echo "[ok] notificacoes configuradas"
-
-fast-apps:  ## ApplicationSet do Argo CD que le o repo hellnet-gitops (Kustomize); sync automatico (prune + selfHeal)
-	@kubectl apply -f https://raw.githubusercontent.com/guilhermelinosp/hellnet-gitops/main/bootstrap/applicationset.yaml
-	@kubectl -n argocd get applications
-
-fast-test:  ## smoke test do fast pelo port-forward (sobe o proprio, em localhost:18080)
-	@bash fast/smoke-test.sh
 
 dns:  ## dnsmasq local -> Talos hellnet 192.168.1.2 (sudo)
 	@echo "[*] dnsmasq local (sudo)"
@@ -234,14 +224,12 @@ forward:  ## port-forward em localhost (religa sozinho): postgres 5432, redis 63
 	@for p in postgres:5432 redis:6379 redpanda:9092 redpanda:8081 rabbitmq:5672 rabbitmq:15672; do \
 	  nohup sh -c "while true; do kubectl -n tools port-forward svc/$${p%%:*} $${p##*:}:$${p##*:};sleep 0.3; done" >/tmp/pf-$${p%%:*}-$${p##*:}.log 2>&1 & \
 	done
-	@for p in fast-platform:18080 fast-sockets:18081; do \
-	  nohup sh -c "while true; do kubectl -n fast port-forward svc/$${p%%:*} $${p##*:}:80;sleep 0.3; done" >/tmp/pf-$${p%%:*}-$${p##*:}.log 2>&1 & \
-	done; sleep 4
-	@lsof -nP -iTCP -sTCP:LISTEN | grep -E ':(5432|6379|9092|8081|5672|15672|18080|18081) ' | awk '{print $$1, $$9}' | sort -u
+	@sleep 4
+	@lsof -nP -iTCP -sTCP:LISTEN | grep -E ':(5432|6379|9092|8081|5672|15672) ' | awk '{print $$1, $$9}' | sort -u
 
 forward-stop:  ## encerra os port-forwards
-	@pkill -f 'while true; do kubectl -n (tools|fast) port-forward' || true
-	@pkill -f 'port-forward svc/(postgres|redis|redpanda|fast-platform|fast-sockets)' || true
+	@pkill -f 'while true; do kubectl -n tools port-forward' || true
+	@pkill -f 'port-forward svc/(postgres|redis|redpanda)' || true
 
 tailscale:  ## subnet router Tailscale (rota 192.168.1.2/32); secret tailscale-auth no ns tailscale
 	@kubectl apply -f tailscale/tailscale.yaml
@@ -257,8 +245,7 @@ vpa:  ## Vertical Pod Autoscaler 1.7.1 (chart fairwinds 5.1.0, ns vpa): recommen
 	@helm upgrade --install vpa fairwinds-stable/vpa --version 5.1.0 -n vpa --create-namespace -f autoscaling/vpa-values.yaml --wait --timeout 5m
 	@kubectl -n vpa get deploy
 
-autoscaling: keda vpa  ## HPA (metrics-server ja existe) + KEDA + VPA; VPA do fast em modo Off (so recomenda)
-	@kubectl apply -f autoscaling/fast-vpa.yml
+autoscaling: keda vpa  ## HPA (metrics-server ja existe) + KEDA + VPA
 	@kubectl top node >/dev/null && echo "metrics-server ok (base do HPA e do VPA)"
 
 smtp:  ## e-mail (SMTP Hostinger contato@hellnet.com.br) no Alertmanager e Grafana; exige o secret smtp-contato (chave password) no ns observability
