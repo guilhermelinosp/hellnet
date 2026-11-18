@@ -230,15 +230,15 @@ tailscale:  ## subnet router Tailscale (rota 192.168.1.2/32); secret tailscale-a
 	@kubectl apply -f tailscale/tailscale.yaml
 	@kubectl -n tailscale get deploy,pod
 
-keda:  ## KEDA 2.21.0 (ns keda): ScaledObject/ScaledJob/TriggerAuthentication; escala por eventos e ate zero
+keda:  ## KEDA 2.21.0 (ns autoscaling): ScaledObject/ScaledJob/TriggerAuthentication; escala por eventos e ate zero
 	@helm repo add kedacore https://kedacore.github.io/charts >/dev/null 2>&1; helm repo update kedacore >/dev/null
-	@helm upgrade --install keda kedacore/keda --version 2.21.0 -n keda --create-namespace -f helm/keda-values.yaml --wait --timeout 5m
-	@kubectl -n keda get deploy
+	@helm upgrade --install keda kedacore/keda --version 2.21.0 -n autoscaling --create-namespace -f helm/keda-values.yaml --wait --timeout 5m
+	@kubectl -n autoscaling get deploy -l app.kubernetes.io/name=keda-operator
 
-vpa:  ## Vertical Pod Autoscaler 1.7.1 (chart fairwinds 5.1.0, ns vpa): recommender + updater + admission controller
+vpa:  ## Vertical Pod Autoscaler 1.7.1 (chart fairwinds 5.1.0, ns autoscaling): recommender + updater + admission controller
 	@helm repo add fairwinds-stable https://charts.fairwinds.com/stable >/dev/null 2>&1; helm repo update fairwinds-stable >/dev/null
-	@helm upgrade --install vpa fairwinds-stable/vpa --version 5.1.0 -n vpa --create-namespace -f helm/vpa-values.yaml --wait --timeout 5m
-	@kubectl -n vpa get deploy
+	@helm upgrade --install vpa fairwinds-stable/vpa --version 5.1.0 -n autoscaling --create-namespace -f helm/vpa-values.yaml --wait --timeout 5m
+	@kubectl -n autoscaling get deploy
 
 autoscaling: keda vpa  ## HPA (metrics-server ja existe) + KEDA + VPA
 	@kubectl top node >/dev/null && echo "metrics-server ok (base do HPA e do VPA)"

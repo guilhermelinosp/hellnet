@@ -1,0 +1,5 @@
+# Namespace autoscaling: KEDA, VPA e metrics relacionados (HPA usa o metrics-server do kube-system).
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: autoscaling
