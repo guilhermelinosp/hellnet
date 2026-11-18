@@ -234,3 +234,20 @@ spec:
         - path:
             type: PathPrefix
             value: /
+
+---
+# --- Kafka (Redpanda, SASL SCRAM) -> redpanda:9092 ---
+apiVersion: gateway.networking.k8s.io/v1
+kind: TCPRoute
+metadata:
+  name: redpanda-kafka
+  namespace: tools
+spec:
+  parentRefs:
+    - name: hellnet
+      namespace: kube-system
+      sectionName: kafka
+  rules:
+    - backendRefs:
+        - name: redpanda
+          port: 9092

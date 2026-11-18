@@ -126,3 +126,22 @@ items:
     method: plugin
     pluginConfiguration:
       name: barman-cloud.cloudnative-pg.io
+
+---
+# TCPRoutes do namespace tools (passthrough TCP no Gateway hellnet). Gerenciado pelo app tools.
+# Listeners no Gateway (kube-system/gateway.yml): postgres 5432, redis 6379, amqp 5672, kafka 9092.
+# --- PostgreSQL (TCP passthrough, sem TLS no Gateway) -> postgres-lh-rw:5432 ---
+apiVersion: gateway.networking.k8s.io/v1
+kind: TCPRoute
+metadata:
+  name: postgres
+  namespace: tools
+spec:
+  parentRefs:
+    - name: hellnet
+      namespace: kube-system
+      sectionName: postgres
+  rules:
+    - backendRefs:
+        - name: postgres-lh-rw
+          port: 5432

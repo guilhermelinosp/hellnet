@@ -147,3 +147,20 @@ items:
       - path:
           type: PathPrefix
           value: /
+
+---
+# --- RabbitMQ AMQP (usuario hellnet, Secret rabbitmq) -> rabbitmq:5672 ---
+apiVersion: gateway.networking.k8s.io/v1
+kind: TCPRoute
+metadata:
+  name: rabbitmq-amqp
+  namespace: tools
+spec:
+  parentRefs:
+    - name: hellnet
+      namespace: kube-system
+      sectionName: amqp
+  rules:
+    - backendRefs:
+        - name: rabbitmq
+          port: 5672

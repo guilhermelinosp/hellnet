@@ -83,3 +83,20 @@ items:
         - name: metrics
           port: 9121
           targetPort: 9121
+
+---
+# --- Redis (autenticado com requirepass, Secret tools/redis-auth) -> redis:6379 ---
+apiVersion: gateway.networking.k8s.io/v1
+kind: TCPRoute
+metadata:
+  name: redis
+  namespace: tools
+spec:
+  parentRefs:
+    - name: hellnet
+      namespace: kube-system
+      sectionName: redis
+  rules:
+    - backendRefs:
+        - name: redis
+          port: 6379
