@@ -20,7 +20,6 @@ export TALOSCONFIG := $(HOME)/.talos/talosconfig
 NODE           := 192.168.1.2
 CILIUM_VALUES  := helm/cilium-values.yaml
 GATEWAY_FILE   := kube-system/gateway.yml
-GATEWAY_API    := https://github.com/kubernetes-sigs/gateway-api/releases/download/v1.6.3
 ARGOCD_VERSION ?= stable
 HELLNET_APP_KEY ?= $(HOME)/Downloads/hellnet-actions.2026-09-13.private-key.pem
 CF_API_TOKEN   ?=
@@ -39,7 +38,7 @@ net: crd cilium  ## sem Flannel/kube-proxy (patch do Talos), Gateway API CRDs e 
 
 crd:  ## Gateway API CRDs (ANTES do Cilium)
 	@echo "[*] gateway-api CRDs v1.6.3 (standard)"
-	@kubectl apply --server-side --force-conflicts -f $(GATEWAY_API)/standard-install.yaml
+	@kubectl apply --server-side --force-conflicts -f kube-system/gateway-api-crds.yml
 	@# o cluster nao usa binding de admissao do safe-upgrades
 	@kubectl delete validatingadmissionpolicybinding,validatingadmissionpolicy safe-upgrades.gateway.networking.k8s.io --ignore-not-found
 
@@ -95,7 +94,7 @@ observability-dashboards:  ## namespace privileged (Talos PodSecurity) e ConfigM
 argocd:  ## instala Argo CD
 	@echo "[*] Argo CD ($(ARGOCD_VERSION))"
 	@kubectl create namespace argocd --dry-run=client -o yaml | kubectl apply -f -
-	@kubectl apply --server-side --force-conflicts -n argocd -f https://raw.githubusercontent.com/argoproj/argo-cd/$(ARGOCD_VERSION)/manifests/install.yaml
+	@kubectl apply --server-side --force-conflicts -n argocd -f argocd/install.yml
 	@kubectl patch configmap argocd-cmd-params-cm -n argocd --type merge \
 		-p '{"data":{"server.insecure":"true"}}'
 	@kubectl patch configmap argocd-cm -n argocd --type merge \
@@ -114,11 +113,7 @@ certmgr:  ## cert-manager v1.21.1 (cert-manager/cert-manager.yml) + aguarda cain
 
 metrics:  ## metrics-server v0.9.0 (kubectl top); argumentos do Talos aplicados de forma idempotente (o apply do upstream os zera)
 	@echo "[*] metrics-server v0.9.0"
-	@kubectl apply -f https://github.com/kubernetes-sigs/metrics-server/releases/download/v0.9.0/components.yaml
-	@for a in --kubelet-insecure-tls --kubelet-preferred-address-types=InternalIP,ExternalIP,Hostname --kubelet-use-node-status-port; do \
-	  kubectl get deployment metrics-server -n kube-system -o jsonpath='{.spec.template.spec.containers[0].args}' | grep -qF -- "$$a" || \
-	  kubectl patch deployment metrics-server -n kube-system --type=json -p="[{\"op\":\"add\",\"path\":\"/spec/template/spec/containers/0/args/-\",\"value\":\"$$a\"}]"; \
-	done
+	@kubectl apply -f kube-system/metrics-server.yml
 	@kubectl wait --for=condition=Available deployment/metrics-server -n kube-system --timeout=120s
 
 kube-state-metrics:  ## kube-state-metrics (metrics de cluster p/ Prometheus)
