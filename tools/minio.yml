@@ -1,5 +1,5 @@
 # MinIO (SILO, fork pgsty) - manifests estaticos renderizados de pgsty/silo tag RELEASE.2026-11-12T00-00-00Z (chart helm/silo 7.0.5)
-# Render: helm template minio helm/silo -n tools -f tools/helm/minio-values.yaml. Namespace tools, gerenciado pelo app tools.
+# Render: helm template minio helm/silo -n tools -f helm/minio-values.yaml. Namespace tools, gerenciado pelo app tools.
 # Credenciais: Secret tools/minio-root (make minio-secret). Nao editar a mao: re-renderizar no upgrade.
 ---
 # Source: silo/templates/serviceaccount.yaml

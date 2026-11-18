@@ -22,7 +22,7 @@ make cloudflared registry dns
 |---|---|
 | `machine-patch.yaml` | remove os documentos `KubeProxyConfig` e `KubeFlannelCNIConfig` (CNI externo, sem kube-proxy) |
 | `registry-patch.yaml` | nome DNS interno `registry.hellnet.com.br` no `/etc/hosts` do nó (`extraHostEntries`) + mirror http no containerd |
-| `../cilium.yml` | valores do Cilium: NIC `enp129s0`, KubePrism `localhost:7445`, sem `SYS_MODULE` |
+| `../helm/cilium-values.yaml` | valores do Cilium: NIC `enp129s0`, KubePrism `localhost:7445`, sem `SYS_MODULE` |
 
 ## Atualização do Kubernetes (validada em 1.37.0 -> 1.37.2)
 

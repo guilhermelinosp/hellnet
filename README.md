@@ -9,18 +9,18 @@ descartáveis são aceitáveis. Os dados que importam estão em backup (Velero p
 |---|---|---|
 | Talos Linux | v1.14.1 | `talos/README.md` (bootstrap) |
 | Kubernetes | v1.37.2 | `talos/README.md` (procedimento de upgrade) |
-| Cilium (CNI, kube-proxy replacement) | 1.19.5 | `cilium.yml` (valores Helm) + `make cilium` |
+| Cilium (CNI, kube-proxy replacement) | 1.19.5 | `helm/cilium-values.yaml` (valores Helm) + `make cilium` |
 | Gateway API | CRDs e gateway `hellnet` em `kube-system` | `gateway.yml`, `make gateway` |
-| Longhorn (storage replicado) | 1.12.2, 1 réplica, padrão | `longhorn/values.yaml`, `make longhorn` |
+| Longhorn (storage replicado) | 1.12.2, 1 réplica, padrão | `helm/longhorn-values.yaml`, `make longhorn` |
 | Storage dinâmico | **Longhorn** (`longhorn`, padrão e único provisionador) | `make longhorn` |
-| Velero | chart 12.2.3 (app 1.18.2), repositório Kopia no R2 | `velero/values.yaml`, `make velero` |
-| Kubescape | operador 1.42.0, storage em Longhorn | `security/kubescape-values.yaml`, `make kubescape` |
-| Kyverno | chart 3.9.2 (app v1.19.2) | `security/kyverno-values.yaml`, `make kyverno` |
-| Tetragon | 1.8.0 | `security/tetragon-values.yaml`, `make tetragon` |
-| Trivy Operator | chart 0.38.1 (app 0.36.1) | `security/trivy-operator-values.yaml`, `make trivy` |
-| KEDA | 2.21.0 | `autoscaling/keda-values.yaml`, `make keda` |
-| VPA | chart 5.1.0 (app 1.7.1) | `autoscaling/vpa-values.yaml`, `make vpa` |
-| Argo Rollouts | chart 2.43.9 (app v1.10.2) | `delivery/argo-rollouts-values.yaml`, `make rollouts` |
+| Velero | chart 12.2.3 (app 1.18.2), repositório Kopia no R2 | `helm/velero-values.yaml`, `make velero` |
+| Kubescape | operador 1.42.0, storage em Longhorn | `helm/kubescape-values.yaml`, `make kubescape` |
+| Kyverno | chart 3.9.2 (app v1.19.2) | `helm/kyverno-values.yaml`, `make kyverno` |
+| Tetragon | 1.8.0 | `helm/tetragon-values.yaml`, `make tetragon` |
+| Trivy Operator | chart 0.38.1 (app 0.36.1) | `helm/trivy-operator-values.yaml`, `make trivy` |
+| KEDA | 2.21.0 | `helm/keda-values.yaml`, `make keda` |
+| VPA | chart 5.1.0 (app 1.7.1) | `helm/vpa-values.yaml`, `make vpa` |
+| Argo Rollouts | chart 2.43.9 (app v1.10.2) | `helm/argo-rollouts-values.yaml`, `make rollouts` |
 | Argo CD | `argocd/` | `make argocd` |
 | Observabilidade | Prometheus, Loki, Tempo, Grafana, Alloy, Alertmanager, node-exporter | `observability/`, `make observability` |
 | Redis, RabbitMQ, Redpanda (+ Console, Schema Registry) | ver `tools/` | `make tools` |

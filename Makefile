@@ -18,7 +18,7 @@ export KUBECONFIG  := $(HOME)/.kube/hellnet
 export TALOSCONFIG := $(HOME)/.talos/talosconfig
 
 NODE           := 192.168.1.2
-CILIUM_VALUES  := cilium.yml
+CILIUM_VALUES  := helm/cilium-values.yaml
 GATEWAY_FILE   := gateway.yml
 GATEWAY_API    := https://github.com/kubernetes-sigs/gateway-api/releases/download/v1.6.3
 ARGOCD_VERSION ?= stable
@@ -236,12 +236,12 @@ tailscale:  ## subnet router Tailscale (rota 192.168.1.2/32); secret tailscale-a
 
 keda:  ## KEDA 2.21.0 (ns keda): ScaledObject/ScaledJob/TriggerAuthentication; escala por eventos e ate zero
 	@helm repo add kedacore https://kedacore.github.io/charts >/dev/null 2>&1; helm repo update kedacore >/dev/null
-	@helm upgrade --install keda kedacore/keda --version 2.21.0 -n keda --create-namespace -f autoscaling/keda-values.yaml --wait --timeout 5m
+	@helm upgrade --install keda kedacore/keda --version 2.21.0 -n keda --create-namespace -f helm/keda-values.yaml --wait --timeout 5m
 	@kubectl -n keda get deploy
 
 vpa:  ## Vertical Pod Autoscaler 1.7.1 (chart fairwinds 5.1.0, ns vpa): recommender + updater + admission controller
 	@helm repo add fairwinds-stable https://charts.fairwinds.com/stable >/dev/null 2>&1; helm repo update fairwinds-stable >/dev/null
-	@helm upgrade --install vpa fairwinds-stable/vpa --version 5.1.0 -n vpa --create-namespace -f autoscaling/vpa-values.yaml --wait --timeout 5m
+	@helm upgrade --install vpa fairwinds-stable/vpa --version 5.1.0 -n vpa --create-namespace -f helm/vpa-values.yaml --wait --timeout 5m
 	@kubectl -n vpa get deploy
 
 autoscaling: keda vpa  ## HPA (metrics-server ja existe) + KEDA + VPA
@@ -276,17 +276,17 @@ backup:  ## snapshot do etcd + config do Talos em ~/.talos/backups (0600)
 
 kyverno:  ## Kyverno 3.9.2 (ns kyverno): policy engine; sem politicas ainda
 	@helm repo add kyverno https://kyverno.github.io/kyverno/ >/dev/null 2>&1; helm repo update kyverno >/dev/null
-	@helm upgrade --install kyverno kyverno/kyverno --version 3.9.2 -n kyverno --create-namespace -f security/kyverno-values.yaml --wait --timeout 5m
+	@helm upgrade --install kyverno kyverno/kyverno --version 3.9.2 -n kyverno --create-namespace -f helm/kyverno-values.yaml --wait --timeout 5m
 	@kubectl -n kyverno get deploy
 
 tetragon:  ## Tetragon 1.8.0 (ns kube-system): observabilidade eBPF de runtime, so observacao
 	@helm repo add cilium https://helm.cilium.io >/dev/null 2>&1; helm repo update cilium >/dev/null
-	@helm upgrade --install tetragon cilium/tetragon --version 1.8.0 -n kube-system -f security/tetragon-values.yaml --wait --timeout 5m
+	@helm upgrade --install tetragon cilium/tetragon --version 1.8.0 -n kube-system -f helm/tetragon-values.yaml --wait --timeout 5m
 	@kubectl -n kube-system get ds tetragon
 
 trivy:  ## Trivy Operator 0.38.1 (ns trivy): scan continuo de imagens/config/RBAC
 	@helm repo add aqua https://aquasecurity.github.io/helm-charts/ >/dev/null 2>&1; helm repo update aqua >/dev/null
-	@helm upgrade --install trivy-operator aqua/trivy-operator --version 0.38.1 -n trivy --create-namespace -f security/trivy-operator-values.yaml --wait --timeout 5m
+	@helm upgrade --install trivy-operator aqua/trivy-operator --version 0.38.1 -n trivy --create-namespace -f helm/trivy-operator-values.yaml --wait --timeout 5m
 	@kubectl -n trivy get deploy
 
 velero-init:  ## velero: Secret velero-credentials a partir do remote rclone "r2" (Cloudflare R2, bucket backup); idempotente; nenhum valor e impresso
@@ -307,8 +307,8 @@ velero: velero-repo-secret  ## Velero 12.2.3 (ns velero): backup do cluster para
 	@kubectl create namespace velero --dry-run=client -o yaml | kubectl apply -f -
 	@# Talos aplica PodSecurity baseline: o node-agent (hostPath) precisa de privileged
 	@kubectl label ns velero pod-security.kubernetes.io/enforce=privileged --overwrite
-	@kubectl -n velero get secret velero-credentials >/dev/null || { echo "[!] falta o Secret velero-credentials no ns velero (ver velero/values.yaml)"; exit 1; }
-	@helm upgrade --install velero vmware-tanzu/velero --version 12.2.3 -n velero -f velero/values.yaml --wait --timeout 5m
+	@kubectl -n velero get secret velero-credentials >/dev/null || { echo "[!] falta o Secret velero-credentials no ns velero (ver helm/velero-values.yaml)"; exit 1; }
+	@helm upgrade --install velero vmware-tanzu/velero --version 12.2.3 -n velero -f helm/velero-values.yaml --wait --timeout 5m
 	@kubectl -n velero get deploy
 
 security: kyverno tetragon trivy velero  ## Kyverno + Tetragon + Trivy Operator + Velero
@@ -317,14 +317,14 @@ security: kyverno tetragon trivy velero  ## Kyverno + Tetragon + Trivy Operator 
 
 rollouts:  ## Argo Rollouts 2.43.9 / v1.10.2 (ns argocd, junto do Argo CD): canary e blue/green; controller com 1 replica, sem dashboard
 	@helm repo add argo https://argoproj.github.io/argo-helm >/dev/null 2>&1; helm repo update argo >/dev/null
-	@helm upgrade --install argo-rollouts argo/argo-rollouts --version 2.43.9 -n argocd -f delivery/argo-rollouts-values.yaml --wait --timeout 5m
+	@helm upgrade --install argo-rollouts argo/argo-rollouts --version 2.43.9 -n argocd -f helm/argo-rollouts-values.yaml --wait --timeout 5m
 	@kubectl -n argocd get deploy
 
 .PHONY: kubescape
 
 kubescape:  ## Kubescape operator 1.42.0 (ns kubescape): so scan de configuracao dos workloads (NSA/CIS/MITRE); resultados em CRDs (kubectl get configurationscansummaries -A)
 	@helm repo add kubescape https://kubescape.github.io/helm-charts/ >/dev/null 2>&1; helm repo update kubescape >/dev/null
-	@helm upgrade --install kubescape kubescape/kubescape-operator --version 1.42.0 -n kubescape --create-namespace -f security/kubescape-values.yaml --wait --timeout 8m
+	@helm upgrade --install kubescape kubescape/kubescape-operator --version 1.42.0 -n kubescape --create-namespace -f helm/kubescape-values.yaml --wait --timeout 8m
 	@kubectl -n kubescape get deploy
 
 .PHONY: tailscale-secret postgres-credentials redpanda-secret velero-repo-secret redpanda-schemas-backup redpanda-schemas-restore
@@ -333,7 +333,7 @@ longhorn:  ## Longhorn 1.12.2 (ns longhorn-system): storage replicado no no; Sto
 	@kubectl create namespace longhorn-system --dry-run=client -o yaml | kubectl apply -f -
 	@kubectl label ns longhorn-system pod-security.kubernetes.io/enforce=privileged --overwrite
 	@kubectl apply -f longhorn/snapshot-crds/
-	@helm upgrade --install longhorn longhorn/longhorn --version 1.12.2 -n longhorn-system -f longhorn/values.yaml --wait --timeout 15m
+	@helm upgrade --install longhorn longhorn/longhorn --version 1.12.2 -n longhorn-system -f helm/longhorn-values.yaml --wait --timeout 15m
 	@kubectl apply -f longhorn/volumesnapshotclass.yaml -f longhorn/recurringjob.yaml
 	@kubectl patch sc longhorn -p '{"metadata":{"annotations":{"storageclass.kubernetes.io/is-default-class":"true"}}}' >/dev/null
 	@kubectl -n longhorn-system get pods
