@@ -1,0 +1,9 @@
+# Configuracao local do gitleaks. Regras padrao continuam ativas.
+[extend]
+useDefault = true
+
+# Falso positivo conhecido: annotations checksum/secrets e checksum/config do chart SILO (hash SHA-256 de Secret/ConfigMap, nao credencial).
+[[allowlists]]
+description = "checksum do chart SILO em tools/minio.yml"
+paths = ['''tools/minio\.yml''']
+regexes = ['''checksum/(secrets|config): [0-9a-f]{64}''']
