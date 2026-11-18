@@ -10,8 +10,6 @@ spec:
     repoURL: git@github.com:guilhermelinosp/hellnet.git
     targetRevision: main
     path: tools
-    directory:
-      recurse: false
   destination:
     server: https://kubernetes.default.svc
     namespace: tools

@@ -21,8 +21,6 @@ spec:
     - repoURL: git@github.com:guilhermelinosp/hellnet.git
       targetRevision: main
       path: minio
-      directory:
-        recurse: false
   destination:
     server: https://kubernetes.default.svc
     namespace: minio
