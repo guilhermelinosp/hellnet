@@ -1,4 +1,4 @@
-# Argo CD Application: instalacao e rota do proprio ArgoCD (argocd/argocd.yml). Sincroniza so esse arquivo da pasta argocd/.
+# Argo CD Application: instalacao e rota do proprio ArgoCD (argocd/install.yml). Sincroniza so esse arquivo da pasta argocd/.
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
@@ -11,7 +11,7 @@ spec:
     targetRevision: main
     path: argocd
     directory:
-      include: argocd.yml
+      include: install.yml
   destination:
     server: https://kubernetes.default.svc
     namespace: argocd
