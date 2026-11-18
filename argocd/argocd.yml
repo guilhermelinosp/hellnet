@@ -1,4 +1,4 @@
-# HTTPRoute do ArgoCD (argocd.hellnet.com.br -> argocd-server). Namespace argocd; parent Gateway hellnet listener https.
+# HTTPRoute do ArgoCD (argocd.hellnet.com.br -> argocd-server). Namespace argocd, parent Gateway hellnet listener https. Gerenciado pela Application argocd.
 # --- Argo CD -> argocd.hellnet.com.br ---
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute

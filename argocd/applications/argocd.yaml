@@ -1,0 +1,21 @@
+# Argo CD Application: rota do proprio ArgoCD (argocd/argocd.yml). Sincroniza so esse arquivo da pasta argocd/.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: argocd
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: git@github.com:guilhermelinosp/hellnet.git
+    targetRevision: main
+    path: argocd
+    directory:
+      include: argocd.yml
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: argocd
+  syncPolicy:
+    automated:
+      prune: false
+      selfHeal: true
