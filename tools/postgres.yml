@@ -1,9 +1,7 @@
 # PostgreSQL via CloudNativePG (operador: `make cnpg`; segredo do superusuario: `make postgres-secret`).
 # Servicos do operador: postgres-rw (primario), postgres-ro, postgres-r. O Service `postgres` (5432 + metricas 9187)
+# Backup: sem barman (removido em 2026-11-18, a pedido do usuario).
 # aponta para o primario e mantem os consumidores (fast-*, Prometheus, MCP, `make forward`) sem mudanca.
-# Cluster atual: postgres-lh (Longhorn), restaurado do backup Barman do R2 (bootstrap.recovery, serverName postgres).
-# Arquiva em postgres-lh/ no R2. O Service `postgres` aponta para o primario do postgres-lh (consumidores inalterados).
-# Backup: plugin Barman Cloud -> Cloudflare R2 (bucket backup, prefixo homelab/postgres-barman; Secret r2-backup criado fora do Git a partir do rclone r2): WAL continuo + base diaria as 03:00, retencao 14 dias.
 apiVersion: v1
 kind: List
 items:
@@ -41,7 +39,6 @@ items:
       limits:
         cpu: '2'
         memory: 2Gi
-    # Recuperacao do backup Barman no R2 (serverName postgres). Os clusters novos arquivam em postgres-lh/.
     bootstrap:
       recovery:
         source: postgres-r2
@@ -50,13 +47,7 @@ items:
       plugin:
         name: barman-cloud.cloudnative-pg.io
         parameters:
-          barmanObjectName: r2
           serverName: postgres
-    plugins:
-    - name: barman-cloud.cloudnative-pg.io
-      isWALArchiver: true
-      parameters:
-        barmanObjectName: r2
 - apiVersion: postgresql.cnpg.io/v1
   kind: Database
   metadata:
@@ -83,65 +74,3 @@ items:
     - name: metrics
       port: 9187
       targetPort: 9187
-- apiVersion: barmancloud.cnpg.io/v1
-  kind: ObjectStore
-  metadata:
-    name: r2
-    namespace: tools
-  spec:
-    retentionPolicy: 14d
-    instanceSidecarConfiguration:
-      env:
-      - name: AWS_REQUEST_CHECKSUM_CALCULATION
-        value: when_required
-      - name: AWS_RESPONSE_CHECKSUM_VALIDATION
-        value: when_required
-    configuration:
-      destinationPath: s3://backup/homelab/postgres-barman/
-      endpointURL: https://72847a4eb0bf8d96a999fa423fe96768.r2.cloudflarestorage.com
-      s3Credentials:
-        accessKeyId:
-          name: r2-backup
-          key: access-key-id
-        secretAccessKey:
-          name: r2-backup
-          key: secret-access-key
-        region:
-          name: r2-backup
-          key: region
-      wal:
-        compression: gzip
-      data:
-        compression: gzip
-- apiVersion: postgresql.cnpg.io/v1
-  kind: ScheduledBackup
-  metadata:
-    name: postgres-diario
-    namespace: tools
-  spec:
-    schedule: 0 0 3 * * *
-    backupOwnerReference: self
-    cluster:
-      name: postgres-lh
-    method: plugin
-    pluginConfiguration:
-      name: barman-cloud.cloudnative-pg.io
-
----
-# TCPRoutes do namespace tools (passthrough TCP no Gateway hellnet). Gerenciado pelo app tools.
-# Listeners no Gateway (kube-system/gateway.yml): postgres 5432, redis 6379, amqp 5672, kafka 9092.
-# --- PostgreSQL (TCP passthrough, sem TLS no Gateway) -> postgres-lh-rw:5432 ---
-apiVersion: gateway.networking.k8s.io/v1
-kind: TCPRoute
-metadata:
-  name: postgres
-  namespace: tools
-spec:
-  parentRefs:
-    - name: hellnet
-      namespace: kube-system
-      sectionName: postgres
-  rules:
-    - backendRefs:
-        - name: postgres-lh-rw
-          port: 5432

@@ -25,7 +25,7 @@ HELLNET_APP_KEY ?= $(HOME)/Downloads/hellnet-actions.2026-09-13.private-key.pem
 CF_API_TOKEN   ?=
 
 .PHONY: help up net crd cilium certmgr metrics kube-state-metrics addons tools observability argocd \
-        cloudflare dev-tls gateway cloudflared cnpg cnpg-barman postgres-secret rabbitmq-init argocd-notifications dns forward forward-stop tailscale keda vpa autoscaling smtp verify backup
+        cloudflare dev-tls gateway cloudflared cnpg postgres-secret rabbitmq-init argocd-notifications dns forward forward-stop tailscale keda vpa autoscaling smtp verify backup
 
 help:  ## lista os comandos
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | \
@@ -94,7 +94,7 @@ observability-dashboards:  ## namespace privileged (Talos PodSecurity) e ConfigM
 argocd:  ## instala Argo CD
 	@echo "[*] Argo CD ($(ARGOCD_VERSION))"
 	@kubectl create namespace argocd --dry-run=client -o yaml | kubectl apply -f -
-	@kubectl apply --server-side --force-conflicts -n argocd -f argocd/install.yml
+	@kubectl apply --server-side --force-conflicts -n argocd -f argocd/argocd.yml
 	@kubectl patch configmap argocd-cmd-params-cm -n argocd --type merge \
 		-p '{"data":{"server.insecure":"true"}}'
 	@kubectl patch configmap argocd-cm -n argocd --type merge \
@@ -154,11 +154,6 @@ CNPG_VERSION ?= 1.30.1
 cnpg:  ## operador CloudNativePG (ns tools, junto dos clusters Postgres em tools/postgres.yml)
 	@kubectl apply --server-side --force-conflicts -f tools/operators/cnpg-operator.yml
 	@kubectl -n tools rollout status deployment/cnpg-controller-manager --timeout=180s
-
-BARMAN_PLUGIN_VERSION ?= 0.15.1
-cnpg-barman:  ## plugin Barman Cloud do CloudNativePG (backup/WAL para o R2 via ObjectStore; ns tools; exige cert-manager)
-	@curl -fsSL https://github.com/cloudnative-pg/plugin-barman-cloud/releases/download/v$(BARMAN_PLUGIN_VERSION)/manifest.yaml | sed 's/cnpg-system/tools/g' | kubectl apply -f - >/dev/null
-	@kubectl -n tools rollout status deployment/barman-cloud --timeout=180s
 
 postgres-credentials:  ## Secret postgres-credentials (usuario/senha/banco do PostgreSQL) gerado se faltar; a senha nunca e impressa e um Secret existente nunca e sobrescrito
 	@kubectl create namespace tools --dry-run=client -o yaml | kubectl apply -f - >/dev/null
