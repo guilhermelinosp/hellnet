@@ -65,7 +65,7 @@ spec:
             - |
               cp -a /etc/cassandra/. /conf/
               sed -i -e 's/^authenticator:.*/authenticator: PasswordAuthenticator/' \
-                     -e 's/^authorizer:.*/authorizer: CassandraAuthorizer/' /conf/cassandra.yaml
+                     -e 's/^authorizer:.*/authorizer: CassandraAuthorizer/' /conf/cassandra.yaml -e 's/^broadcast_rpc_address:.*/broadcast_rpc_address: 192.168.1.254/' /conf/cassandra.yaml
               grep -q '^authenticator: PasswordAuthenticator' /conf/cassandra.yaml
           securityContext:
             allowPrivilegeEscalation: false
@@ -90,6 +90,8 @@ spec:
               value: dc1
             - name: CASSANDRA_RACK
               value: rack1
+            - name: CASSANDRA_BROADCAST_RPC_ADDRESS
+              value: 192.168.1.254
             # Autenticacao: ajustada no cassandra.yaml pelo initContainer (CASSANDRA_AUTHENTICATOR via env nao e aplicado pela imagem).
             # Credenciais do superusuario de bootstrap (Secret cassandra-auth, criado por `make cassandra-secret`).
             - name: CQL_USER
