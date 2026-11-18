@@ -78,7 +78,7 @@ cassandra-secret:  ## Secret tools/cassandra-auth (superusuario hellnet) se falt
 	  openssl rand -base64 24 | tr -d '\n/+=' | cut -c1-32 | kubectl -n tools create secret generic cassandra-auth --from-literal=username=hellnet --from-file=password=/dev/stdin >/dev/null && echo "Secret cassandra-auth criado"; }
 
 cassandra-bootstrap:  ## bootstrap de autenticacao do Cassandra (idempotente) no pod cassandra-0; o StatefulSet vem do Argo
-	@kubectl -n tools exec -i cassandra-0 -c cassandra -- sh -s < cassandra/bootstrap.sh
+	@kubectl -n tools exec -i cassandra-0 -c cassandra -- sh -s < tools/cassandra-bootstrap.sh
 
 observability-dashboards:  ## namespace privileged (Talos PodSecurity) e ConfigMap dos dashboards do Grafana (fora do Argo)
 	@# Talos aplica PodSecurity baseline: alloy (hostPath) e node-exporter (hostNetwork) precisam de privileged
