@@ -67,10 +67,9 @@ redpanda-secret:  ## Secret tools/redpanda-admin (admin SASL) se faltar; senha g
 	  openssl rand -base64 24 | tr -d '\n' | kubectl -n tools create secret generic redpanda-admin --from-literal=username=admin --from-file=password=/dev/stdin >/dev/null && echo "Secret redpanda-admin criado"; }
 
 
-minio-secret:  ## Secret minio/minio-root (rootUser/rootPassword) se faltar; senha gerada aqui e nunca impressa; idempotente
-	@kubectl create namespace minio --dry-run=client -o yaml | kubectl apply -f - >/dev/null
-	@kubectl -n minio get secret minio-root >/dev/null 2>&1 && echo "Secret minio-root ja existe" || { \
-	  openssl rand -base64 24 | tr -d '\n/+=' | cut -c1-32 | kubectl -n minio create secret generic minio-root --from-literal=rootUser=admin --from-file=rootPassword=/dev/stdin >/dev/null && echo "Secret minio-root criado"; }
+minio-secret:  ## Secret tools/minio-root (rootUser/rootPassword) se faltar; senha gerada aqui e nunca impressa; idempotente
+	@kubectl -n tools get secret minio-root >/dev/null 2>&1 && echo "Secret minio-root ja existe" || { \
+	  openssl rand -base64 24 | tr -d '\n/+=' | cut -c1-32 | kubectl -n tools create secret generic minio-root --from-literal=rootUser=admin --from-file=rootPassword=/dev/stdin >/dev/null && echo "Secret minio-root criado"; }
 
 
 cassandra-secret:  ## Secret tools/cassandra-auth (superusuario hellnet) se faltar; senha gerada aqui e nunca impressa; idempotente

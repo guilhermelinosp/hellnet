@@ -108,7 +108,7 @@ spec:
           from: Selector
           selector:
             matchLabels:
-              kubernetes.io/metadata.name: minio
+              kubernetes.io/metadata.name: tools
         kinds:
           - group: gateway.networking.k8s.io
             kind: TCPRoute
