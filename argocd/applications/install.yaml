@@ -1,4 +1,4 @@
-# Argo CD Application: instalacao e rota do proprio ArgoCD (argocd/install.yml). Sincroniza so esse arquivo da pasta argocd/.
+# Application argocd: instalacao e rota do proprio ArgoCD (argocd/install.yml). Sincroniza so esse arquivo da pasta argocd/.
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
