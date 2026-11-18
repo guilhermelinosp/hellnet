@@ -64,9 +64,9 @@ spec:
             - -c
             - |
               cp -a /etc/cassandra/. /conf/
-              sed -i -e 's/^authenticator:.*/authenticator: AllowAllAuthenticator/' \
-                     -e 's/^authorizer:.*/authorizer: AllowAllAuthorizer/' /conf/cassandra.yaml -e 's/^broadcast_rpc_address:.*/broadcast_rpc_address: 192.168.1.254/' /conf/cassandra.yaml
-              grep -q '^authenticator: AllowAllAuthenticator' /conf/cassandra.yaml
+              sed -i -e 's/^authenticator:.*/authenticator: PasswordAuthenticator/' \
+                     -e 's/^authorizer:.*/authorizer: CassandraAuthorizer/' /conf/cassandra.yaml -e 's/^broadcast_rpc_address:.*/broadcast_rpc_address: 192.168.1.254/' /conf/cassandra.yaml
+              grep -q '^authenticator: PasswordAuthenticator' /conf/cassandra.yaml
           securityContext:
             allowPrivilegeEscalation: false
             capabilities:
