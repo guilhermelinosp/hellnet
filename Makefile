@@ -53,7 +53,7 @@ cilium:  ## Cilium via helm (Talos: sem Flannel/kube-proxy, KubePrism, sem SYS_M
 	@helm upgrade --install cilium cilium/cilium --version 1.20.5 -n kube-system -f $(CILIUM_VALUES) --wait --timeout 5m
 	@echo "[*] gateway-api hostnetwork: $$(kubectl -n kube-system get cm cilium-config -o jsonpath='{.data.gateway-api-hostnetwork-enabled}' 2>/dev/null)"
 
-addons: argocd tools observability  ## aplica Argo CD, ferramentas e observabilidade
+addons: argocd  ## aplica Argo CD (bootstrap); workloads ficam no Argo (repo hellnet)
 
 tailscale-secret:  ## Secret tailscale/tailscale-auth (TS_AUTHKEY) a partir de TS_AUTHKEY_FILE (arquivo fora do git, ex.: secrets/tailscale-authkey); idempotente; a chave nunca e impressa
 	@kubectl create namespace tailscale --dry-run=client -o yaml | kubectl apply -f - >/dev/null
@@ -66,30 +66,21 @@ redpanda-secret:  ## Secret tools/redpanda-admin (admin SASL) se faltar; senha g
 	@kubectl -n tools get secret redpanda-admin >/dev/null 2>&1 && echo "Secret redpanda-admin ja existe" || { \
 	  openssl rand -base64 24 | tr -d '\n' | kubectl -n tools create secret generic redpanda-admin --from-literal=username=admin --from-file=password=/dev/stdin >/dev/null && echo "Secret redpanda-admin criado"; }
 
-tools: redpanda-secret  ## aplica PostgreSQL (CloudNativePG), Redis, Redpanda e RabbitMQ (filas/pub-sub)
-	@kubectl apply -f tools/
 
 minio-secret:  ## Secret minio/minio-root (rootUser/rootPassword) se faltar; senha gerada aqui e nunca impressa; idempotente
 	@kubectl create namespace minio --dry-run=client -o yaml | kubectl apply -f - >/dev/null
 	@kubectl -n minio get secret minio-root >/dev/null 2>&1 && echo "Secret minio-root ja existe" || { \
 	  openssl rand -base64 24 | tr -d '\n/+=' | cut -c1-32 | kubectl -n minio create secret generic minio-root --from-literal=rootUser=admin --from-file=rootPassword=/dev/stdin >/dev/null && echo "Secret minio-root criado"; }
 
-minio: minio-secret  ## instala SILO (S3, fork MinIO AGPL-3.0, chart 7.0.5 do repo pgsty) single-node no Longhorn; exige `make gateway` antes (listener minio-s3:9000)
-	@d=$$(mktemp -d) && git clone -q --branch RELEASE.2026-11-12T00-00-00Z --depth 1 https://github.com/pgsty/silo.git $$d/silo && \
-	helm upgrade --install minio $$d/silo/helm/silo -n minio -f minio/helm/values.yaml --wait --timeout 10m; rc=$$?; rm -rf $$d; exit $$rc
-	@kubectl apply -f minio/routes.yml
 
 cassandra-secret:  ## Secret tools/cassandra-auth (superusuario hellnet) se faltar; senha gerada aqui e nunca impressa; idempotente
 	@kubectl -n tools get secret cassandra-auth >/dev/null 2>&1 && echo "Secret cassandra-auth ja existe" || { \
 	  openssl rand -base64 24 | tr -d '\n/+=' | cut -c1-32 | kubectl -n tools create secret generic cassandra-auth --from-literal=username=hellnet --from-file=password=/dev/stdin >/dev/null && echo "Secret cassandra-auth criado"; }
 
-cassandra: cassandra-secret  ## instala Cassandra 5.0.9 single-node (ns tools, PVC Longhorn 10Gi, ClusterIP 9042) com autenticacao; bootstrap idempotente
-	@kubectl apply -f cassandra/statefulset.yml
-	@kubectl -n tools rollout status statefulset/cassandra --timeout=600s
+cassandra-bootstrap:  ## bootstrap de autenticacao do Cassandra (idempotente) no pod cassandra-0; o StatefulSet vem do Argo
 	@kubectl -n tools exec -i cassandra-0 -c cassandra -- sh -s < cassandra/bootstrap.sh
 
-observability:  ## aplica observabilidade
-	@kubectl apply -f observability/
+observability-dashboards:  ## namespace privileged (Talos PodSecurity) e ConfigMap dos dashboards do Grafana (fora do Argo)
 	@# Talos aplica PodSecurity baseline: alloy (hostPath) e node-exporter (hostNetwork) precisam de privileged
 	@kubectl label ns observability pod-security.kubernetes.io/enforce=privileged --overwrite
 	@kubectl create configmap grafana-dashboards -n observability \
