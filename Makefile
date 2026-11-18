@@ -76,7 +76,7 @@ minio-secret:  ## Secret minio/minio-root (rootUser/rootPassword) se faltar; sen
 
 minio: minio-secret  ## instala SILO (S3, fork MinIO AGPL-3.0, chart 7.0.5 do repo pgsty) single-node no Longhorn; exige `make gateway` antes (listener minio-s3:9000)
 	@d=$$(mktemp -d) && git clone -q --branch RELEASE.2026-11-12T00-00-00Z --depth 1 https://github.com/pgsty/silo.git $$d/silo && \
-	helm upgrade --install minio $$d/silo/helm/silo -n minio -f minio/values.yaml --wait --timeout 10m; rc=$$?; rm -rf $$d; exit $$rc
+	helm upgrade --install minio $$d/silo/helm/silo -n minio -f minio/helm/values.yaml --wait --timeout 10m; rc=$$?; rm -rf $$d; exit $$rc
 	@kubectl apply -f minio/routes.yml
 
 cassandra-secret:  ## Secret tools/cassandra-auth (superusuario hellnet) se faltar; senha gerada aqui e nunca impressa; idempotente

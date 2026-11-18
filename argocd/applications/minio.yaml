@@ -1,0 +1,34 @@
+# Argo CD Application: MinIO (SILO, fork pgsty) - ns minio.
+# Fonte 1: chart helm/silo do repo pgsty/silo na tag fixada. Fonte 2: values deste repo. Fonte 3: rotas deste repo.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: minio
+  namespace: argocd
+spec:
+  project: default
+  sources:
+    - repoURL: https://github.com/pgsty/silo.git
+      targetRevision: RELEASE.2026-11-12T00-00-00Z
+      path: helm/silo
+      helm:
+        releaseName: minio
+        valueFiles:
+          - $values/minio/helm/values.yaml
+    - repoURL: git@github.com:guilhermelinosp/hellnet.git
+      targetRevision: main
+      ref: values
+    - repoURL: git@github.com:guilhermelinosp/hellnet.git
+      targetRevision: main
+      path: minio
+      directory:
+        recurse: false
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: minio
+  syncPolicy:
+    automated:
+      prune: false
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
