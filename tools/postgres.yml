@@ -39,15 +39,6 @@ items:
       limits:
         cpu: '2'
         memory: 2Gi
-    bootstrap:
-      recovery:
-        source: postgres-r2
-    externalClusters:
-    - name: postgres-r2
-      plugin:
-        name: barman-cloud.cloudnative-pg.io
-        parameters:
-          serverName: postgres
 - apiVersion: postgresql.cnpg.io/v1
   kind: Database
   metadata:
