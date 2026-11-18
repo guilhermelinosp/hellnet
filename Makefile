@@ -219,7 +219,7 @@ dns:  ## dnsmasq local -> Talos hellnet 192.168.1.2 (sudo)
 	  | sudo tee /opt/homebrew/etc/dnsmasq.d/hellnet.conf >/dev/null
 	@sudo launchctl kickstart -k system/homebrew.mxcl.dnsmasq 2>/dev/null || brew services restart dnsmasq
 
-forward:  ## port-forward em localhost (religa sozinho): postgres 5432, redis 6379, kafka 9092 (exige SASL: usuario admin, Secret tools/redpanda-admin), schema-registry 8081, rabbitmq 5672 e painel 15672, fast-platform 18080, fast-sockets 18081
+forward:  ## port-forward em localhost (religa sozinho): postgres 5432, redis 6379, kafka 9092 (exige SASL: usuario admin, Secret tools/redpanda-admin), schema-registry 8081, rabbitmq 5672 e painel 15672
 	@$(MAKE) -s forward-stop
 	@for p in postgres:5432 redis:6379 redpanda:9092 redpanda:8081 rabbitmq:5672 rabbitmq:15672; do \
 	  nohup sh -c "while true; do kubectl -n tools port-forward svc/$${p%%:*} $${p##*:}:$${p##*:};sleep 0.3; done" >/tmp/pf-$${p%%:*}-$${p##*:}.log 2>&1 & \
