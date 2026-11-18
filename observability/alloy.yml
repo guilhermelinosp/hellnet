@@ -1,0 +1,452 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: observability
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: alloy
+  namespace: observability
+  annotations:
+    prometheus.io/scrape: "true"
+    prometheus.io/port: "12345"
+    prometheus.io/path: "/metrics"
+data:
+  config.alloy: |
+    // Read node-local container files instead of opening one Kubernetes API
+    // log stream per container. This avoids Kubelet/fsnotify pressure.
+    loki.source.file "pods" {
+      targets = [{"__path__" = "/var/log/pods/**/*.log"}]
+      forward_to = [loki.relabel.pod_logs.receiver]
+      file_match {
+        enabled = true
+        sync_period = "10s"
+      }
+      // as posicoes ficam em disco (/var/lib/alloy no host): nada se perde em reinicio, e um pod novo e lido desde o inicio
+      tail_from_end = false
+      on_positions_file_error = "restart_from_end"
+    }
+
+    loki.relabel "pod_logs" {
+      forward_to = [loki.process.pod_logs.receiver]
+
+      // /var/log/pods/<namespace>_<pod>_<uid>/<container>/<restart>.log
+      rule {
+        source_labels = ["filename"]
+        regex         = "/var/log/pods/([^_]+)_([^_]+)_[^/]+/([^/]+)/.*"
+        target_label  = "namespace"
+        replacement   = "$1"
+      }
+      rule {
+        source_labels = ["filename"]
+        regex         = "/var/log/pods/([^_]+)_([^_]+)_[^/]+/([^/]+)/.*"
+        target_label  = "pod"
+        replacement   = "$2"
+      }
+      rule {
+        source_labels = ["filename"]
+        regex         = "/var/log/pods/([^_]+)_([^_]+)_[^/]+/([^/]+)/.*"
+        target_label  = "service_name"
+        replacement   = "$3"
+      }
+      rule {
+        source_labels = ["filename"]
+        regex         = "/var/log/pods/([^_]+)_([^_]+)_[^/]+/([^/]+)/.*"
+        target_label  = "service"
+        replacement   = "$3"
+      }
+      rule {
+        action = "labeldrop"
+        regex  = "filename"
+      }
+    }
+
+    // Preserve JSON emitted by applications; wrap only legacy/plain lines.
+    loki.process "pod_logs" {
+      forward_to = [loki.write.default.receiver]
+
+      // Kubernetes exposes container records in CRI format. Strip the CRI
+      // envelope before deciding whether the application payload is JSON.
+      stage.cri {}
+
+      // Remove cores ANSI (ex.: apps em Rust) e caracteres de controle. Os templates abaixo montam o JSON com printf "%q", cujos
+      // escapes sao de Go (\x1b, \a...) e nao de JSON: uma linha colorida virava JSON invalido ("Invalid \escape") no Loki.
+      stage.replace {
+        expression = "((?:\\x1b\\[[0-9;?]*[ -/]*[@-~])|(?:[\\x00-\\x08\\x0b\\x0c\\x0e-\\x1a\\x1c-\\x1f]))"
+        replace    = ""
+      }
+
+      stage.match {
+        selector = "{stream=~\".+\"} |~ \"^ *\\\\{\""
+
+        stage.template {
+          source   = "json_line"
+          template = "{{ .Entry }}"
+        }
+
+        stage.output {
+          source = "json_line"
+        }
+      }
+
+      stage.match {
+        selector = "{stream=~\".+\"} |~ \"^[A-Za-z_][A-Za-z0-9_]*=\""
+
+        stage.logfmt {
+          mapping = {
+            level     = "",
+            ts        = "",
+            caller    = "",
+            component = "",
+            logger    = "",
+            msg       = "",
+            message   = "msg",
+          }
+        }
+
+        stage.template {
+          source   = "json_line"
+          template = "{\"level\":{{ printf \"%q\" (default \"\" .level) }},\"ts\":{{ printf \"%q\" (default \"\" .ts) }},\"caller\":{{ printf \"%q\" (default \"\" .caller) }},\"component\":{{ printf \"%q\" (default \"\" .component) }},\"logger\":{{ printf \"%q\" (default \"\" .logger) }},\"message\":{{ printf \"%q\" (default .Entry .message) }}}"
+        }
+
+        stage.output {
+          source = "json_line"
+        }
+      }
+
+      // Redpanda (Seastar) so loga em texto: "WARN  2026-10-02 12:59:16,687 [shard 0:main] schemaregistry - server.cc:152 - msg".
+      // Vira JSON com nivel, logger e origem em vez de um {"message"} sem nivel.
+      stage.match {
+        selector = "{stream=~\".+\"} |~ \"^(TRACE|DEBUG|INFO|WARN|ERROR) +[0-9]{4}-[0-9]{2}-[0-9]{2} \""
+
+        stage.regex {
+          expression = "^(?P<lvl>[A-Z]+) +(?P<rts>[0-9-]+ [0-9:,]+) \\[(?P<shard>[^\\]]+)\\] (?P<logger>[^ ]+) - (?P<caller>[^ ]+) - (?P<msg>.*)$"
+        }
+
+        stage.template {
+          source   = "json_line"
+          template = "{\"level\":{{ printf \"%q\" (ToLower .lvl) }},\"ts\":{{ printf \"%q\" .rts }},\"shard\":{{ printf \"%q\" .shard }},\"logger\":{{ printf \"%q\" .logger }},\"caller\":{{ printf \"%q\" .caller }},\"message\":{{ printf \"%q\" .msg }}}"
+        }
+
+        stage.output {
+          source = "json_line"
+        }
+      }
+
+      // zap em modo console (Chaos Mesh e outros controllers Go): campos separados por TAB:
+      // "2026-10-05T16:54:57.922Z<TAB>INFO<TAB>logger<TAB>arquivo.go:27<TAB>mensagem<TAB>{json opcional}".
+      // Vira JSON com nivel, logger e origem em vez de um {"message"} com TABs e sem nivel (que o Grafana mostra como "unk").
+      stage.match {
+        selector = "{stream=~\".+\"} |~ \"^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:.]+Z\\\\t(DEBUG|INFO|WARN|ERROR|DPANIC|PANIC|FATAL)\\\\t\""
+
+        stage.regex {
+          expression = "^(?P<rts>[^\\t]+)\\t(?P<lvl>[A-Z]+)\\t(?P<logger>[^\\t]*)\\t(?P<caller>[^\\t]*)\\t(?P<msg>[^\\t]*)(?:\\t(?P<fields>.*))?$"
+        }
+
+        stage.template {
+          source   = "json_line"
+          template = "{\"level\":{{ printf \"%q\" (ToLower .lvl) }},\"ts\":{{ printf \"%q\" .rts }},\"logger\":{{ printf \"%q\" .logger }},\"caller\":{{ printf \"%q\" .caller }},\"message\":{{ printf \"%q\" .msg }},\"fields\":{{ $f := default \"\" .fields }}{{ if and (hasPrefix \"{\" $f) (hasSuffix \"}\" $f) }}{{ $f }}{{ else }}{{ printf \"%q\" $f }}{{ end }}}"
+        }
+
+        stage.output {
+          source = "json_line"
+        }
+      }
+
+      // klog (kube-apiserver, kube-controller-manager, VPA, KEDA...): "I1008 23:17:21.810836       1 arquivo.go:253] mensagem".
+      // A primeira letra e o nivel (I/W/E/F); sem isso o Grafana mostra "unknown".
+      stage.match {
+        selector = "{stream=~\".+\"} |~ \"^[IWEF][0-9]{4} [0-9:.]+ +[0-9]+ [^ ]+:[0-9]+\\\\] \""
+
+        stage.regex {
+          expression = "^(?P<lvl>[IWEF])(?P<md>[0-9]{4}) (?P<rts>[0-9:.]+) +(?P<pid>[0-9]+) (?P<caller>[^ \\]]+)\\] (?P<msg>.*)$"
+        }
+
+        // O klog escapa as aspas dos valores (err="sync \"ns/nome\" failed"). Tira a barra e troca as aspas por apostrofo, para a
+        // linha JSON nao mostrar \" (err='sync 'ns/nome' failed').
+        stage.replace {
+          source     = "msg"
+          expression = "(\\\\\")"
+          replace    = "'"
+        }
+
+        stage.replace {
+          source     = "msg"
+          expression = "(\")"
+          replace    = "'"
+        }
+
+        stage.template {
+          source   = "level"
+          template = "{{ if eq .lvl \"I\" }}info{{ else if eq .lvl \"W\" }}warn{{ else if eq .lvl \"E\" }}error{{ else }}fatal{{ end }}"
+        }
+
+        stage.template {
+          source   = "json_line"
+          template = "{\"level\":{{ printf \"%q\" .level }},\"ts\":{{ printf \"%q\" (printf \"%s %s\" .md .rts) }},\"caller\":{{ printf \"%q\" .caller }},\"message\":{{ printf \"%q\" .msg }}}"
+        }
+
+        stage.output {
+          source = "json_line"
+        }
+      }
+
+      // tracing/tracing-subscriber do Rust, ja sem ANSI: "2026-10-08T23:22:51.609569Z  INFO alvo::modulo: mensagem".
+      stage.match {
+        selector = "{stream=~\".+\"} |~ \"^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:.]+Z +(TRACE|DEBUG|INFO|WARN|ERROR) \""
+
+        stage.regex {
+          expression = "^(?P<rts>[^ ]+) +(?P<lvl>[A-Z]+) (?P<logger>[^ ]+?): (?P<msg>.*)$"
+        }
+
+        stage.template {
+          source   = "json_line"
+          template = "{\"level\":{{ printf \"%q\" (ToLower .lvl) }},\"ts\":{{ printf \"%q\" .rts }},\"logger\":{{ printf \"%q\" .logger }},\"message\":{{ printf \"%q\" .msg }}}"
+        }
+
+        stage.output {
+          source = "json_line"
+        }
+      }
+
+      stage.match {
+        selector = "{stream=~\".+\"} !~ \"^ *\\\\{\" !~ \"^[A-Za-z_][A-Za-z0-9_]*=\""
+
+        // Texto puro vira {"message":...}: aspas internas viram apostrofo para a linha nao mostrar \".
+        stage.replace {
+          expression = "(\")"
+          replace    = "'"
+        }
+
+        stage.template {
+          source   = "json_line"
+          template = "{\"message\":{{ printf \"%q\" .Entry }}}"
+        }
+
+        stage.output {
+          source = "json_line"
+        }
+      }
+    }
+
+    // Nada pode ser descartado: o loki.write repete por tempo praticamente ilimitado (o padrao e 10 tentativas e depois descarta)
+    // e grava um WAL em disco, que sobrevive a reinicio do Alloy e a indisponibilidade do Loki.
+    loki.write "default" {
+      endpoint {
+        url                 = "http://loki:3100/loki/api/v1/push"
+        remote_timeout      = "30s"
+        min_backoff_period  = "500ms"
+        max_backoff_period  = "1m"
+        max_backoff_retries = 100000
+      }
+      wal {
+        enabled         = true
+        max_segment_age = "1h"
+        drain_timeout   = "30s"
+      }
+    }
+
+    // Fila persistente dos exportadores OTLP (logs e traces).
+    otelcol.storage.file "queue" {
+      directory        = "/var/lib/alloy/otel-queue"
+      create_directory = true
+      fsync            = true
+    }
+
+    otelcol.receiver.otlp "default" {
+      grpc {
+        endpoint = "0.0.0.0:4317"
+      }
+      http {
+        endpoint = "0.0.0.0:4318"
+        // maior que o IdleConnTimeout do cliente Go (90s): quem fecha a conexao ociosa e o cliente,
+        // senao ele reaproveita uma conexao que o servidor ja fechou (EOF, broken pipe, reset by peer)
+        idle_timeout = "5m"
+      }
+      output {
+        metrics = [otelcol.processor.batch.default.input]
+        logs    = [otelcol.processor.batch.default.input]
+        traces  = [otelcol.processor.batch.default.input]
+      }
+    }
+
+    // Lotes curtos (200 ms): menos requisicoes ao Loki (antes cada registro era uma requisicao).
+    otelcol.processor.batch "default" {
+      timeout             = "200ms"
+      send_batch_size     = 1000
+      send_batch_max_size = 2000
+      output {
+        metrics = [otelcol.exporter.prometheus.default.input]
+        logs    = [otelcol.exporter.otlphttp.loki.input]
+        traces  = [otelcol.exporter.otlp.tempo.input]
+      }
+    }
+
+    otelcol.exporter.prometheus "default" {
+      forward_to = [prometheus.remote_write.default.receiver]
+    }
+
+    prometheus.remote_write "default" {
+      endpoint {
+        url = "http://prometheus:9090/api/v1/write"
+      }
+    }
+
+    // Contrapressao em vez de descarte: com a fila cheia o exportador BLOQUEIA (block_on_overflow) e o cliente tenta de novo.
+    otelcol.exporter.otlphttp "loki" {
+      client {
+        endpoint = "http://loki:3100/otlp"
+        timeout  = "30s"
+      }
+      sending_queue {
+        enabled           = true
+        num_consumers     = 4
+        queue_size        = 50000
+        block_on_overflow = true
+        storage           = otelcol.storage.file.queue.handler
+      }
+      retry_on_failure {
+        enabled          = true
+        initial_interval = "1s"
+        max_interval     = "30s"
+        max_elapsed_time = "0s"
+      }
+    }
+
+    otelcol.exporter.otlp "tempo" {
+      client {
+        endpoint = "tempo:4317"
+        tls {
+          insecure = true
+        }
+      }
+      sending_queue {
+        enabled           = true
+        num_consumers     = 4
+        queue_size        = 50000
+        block_on_overflow = true
+        storage           = otelcol.storage.file.queue.handler
+      }
+      retry_on_failure {
+        enabled          = true
+        initial_interval = "1s"
+        max_interval     = "30s"
+        max_elapsed_time = "0s"
+      }
+    }
+---
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: alloy
+  namespace: observability
+spec:
+  selector:
+    matchLabels:
+      app: alloy
+  template:
+    metadata:
+      labels:
+        app: alloy
+    spec:
+      containers:
+        - name: alloy
+          image: grafana/alloy:latest
+          args:
+            - run
+            - /etc/alloy/config.alloy
+            - --server.http.listen-addr=0.0.0.0:12345
+            - --storage.path=/var/lib/alloy
+            - --stability.level=experimental
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: 1000m
+              memory: 1Gi
+          readinessProbe:
+            httpGet:
+              path: /-/ready
+              port: 12345
+            periodSeconds: 5
+            failureThreshold: 6
+          livenessProbe:
+            httpGet:
+              path: /-/ready
+              port: 12345
+            periodSeconds: 10
+            failureThreshold: 6
+          ports:
+            - name: otlp-grpc
+              containerPort: 4317
+            - name: otlp-http
+              containerPort: 4318
+            - name: http
+              containerPort: 12345
+          volumeMounts:
+            - name: config
+              mountPath: /etc/alloy
+            - name: logs
+              mountPath: /var/log/pods
+              readOnly: true
+            - name: storage
+              mountPath: /var/lib/alloy
+      volumes:
+        - name: config
+          configMap:
+            name: alloy
+        - name: logs
+          hostPath:
+            path: /var/log/pods
+            type: Directory
+        - name: storage
+          # fila, WAL e posicoes de leitura sobrevivem a reinicio e a recriacao do pod
+          hostPath:
+            path: /var/lib/alloy
+            type: DirectoryOrCreate
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: alloy
+  namespace: observability
+  annotations:
+    prometheus.io/scrape: "true"
+    prometheus.io/port: "12345"
+    prometheus.io/path: "/metrics"
+spec:
+  selector:
+    app: alloy
+  ports:
+    - name: otlp-grpc
+      port: 4317
+      targetPort: 4317
+    - name: otlp-http
+      port: 4318
+      targetPort: 4318
+    - name: http
+      port: 12345
+      targetPort: 12345
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: alloy
+  namespace: observability
+spec:
+  parentRefs:
+    - name: hellnet
+      namespace: kube-system
+      sectionName: https
+  hostnames:
+    - alloy.hellnet.com.br
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /v1/
+      backendRefs:
+        - name: alloy
+          port: 4318

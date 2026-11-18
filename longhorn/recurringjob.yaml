@@ -1,0 +1,14 @@
+# Snapshot local diario (02:00), retendo 3 por volume. Nao e backup: o backup e o Velero.
+# Associacao: volumes sem job proprio entram no grupo "default" (documentacao Longhorn 1.12.2).
+apiVersion: longhorn.io/v1beta2
+kind: RecurringJob
+metadata:
+  name: snapshot-diario
+  namespace: longhorn-system
+spec:
+  task: snapshot
+  cron: "0 2 * * *"
+  retain: 3
+  concurrency: 1
+  groups:
+    - default

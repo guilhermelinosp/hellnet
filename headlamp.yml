@@ -1,0 +1,119 @@
+# Headlamp (UI de admin do cluster) em kube-system, exposto em headlamp.hellnet.com.br.
+# Service port == targetPort (4466) por causa do comportamento do Cilium Gateway.
+# Sem login: o Headlamp usa o token do proprio SA (-unsafe-use-service-account-token).
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: headlamp
+  namespace: kube-system
+---
+# Token NAO-EXPIRAVEL do SA headlamp. Cole uma vez no Headlamp -> ele guarda no
+# navegador e nao pede mais. (O k8s preenche .data.token automaticamente.)
+# Pegar: kubectl get secret headlamp-token -n kube-system -o jsonpath='{.data.token}' | base64 -d
+apiVersion: v1
+kind: Secret
+metadata:
+  name: headlamp-token
+  namespace: kube-system
+  annotations:
+    kubernetes.io/service-account.name: headlamp
+type: kubernetes.io/service-account-token
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: headlamp
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: cluster-admin
+subjects:
+  - kind: ServiceAccount
+    name: headlamp
+    namespace: kube-system
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: headlamp
+  namespace: kube-system
+  labels:
+    app: headlamp
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: headlamp
+  template:
+    metadata:
+      labels:
+        app: headlamp
+    spec:
+      serviceAccountName: headlamp
+      containers:
+        - name: headlamp
+          image: ghcr.io/headlamp-k8s/headlamp:latest
+          args:
+            - -in-cluster
+            # Sem tela de token: usa o token do SA headlamp (cluster-admin) para todos.
+            # So seguro porque headlamp.hellnet.com.br nao e publico (DNS publico -> 127.0.0.1,
+            # fora do tunnel). NAO publicar esse host no Cloudflare Tunnel sem um auth proxy.
+            - -unsafe-use-service-account-token
+          ports:
+            - containerPort: 4466
+              name: http
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 100
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            seccompProfile:
+              type: RuntimeDefault
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: headlamp
+  namespace: kube-system
+spec:
+  selector:
+    app: headlamp
+  ports:
+    - name: http
+      port: 4466
+      targetPort: 4466
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: headlamp
+  namespace: kube-system
+spec:
+  hostnames:
+    - headlamp.hellnet.com.br
+  parentRefs:
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: hellnet
+      namespace: kube-system
+      sectionName: https
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /
+      backendRefs:
+        - group: ""
+          kind: Service
+          name: headlamp
+          port: 4466
+          weight: 1

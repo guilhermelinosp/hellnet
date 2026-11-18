@@ -1,0 +1,230 @@
+# --- ClusterIssuer (secret lido do ns cert-manager; apiTokenSecretRef SEM namespace) ---
+apiVersion: cert-manager.io/v1
+kind: ClusterIssuer
+metadata:
+  name: letsencrypt
+spec:
+  acme:
+    server: https://acme-v02.api.letsencrypt.org/directory
+    email: guilherme@hellnet.com.br
+    privateKeySecretRef:
+      name: letsencrypt-account-key
+    solvers:
+      - dns01:
+          cloudflare:
+            apiTokenSecretRef:
+              name: cloudflare-api-token
+              key: api-token
+---
+# --- Certificate -> secret kube-system/hellnet (usado pelo listener https) ---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: hellnet
+  namespace: kube-system
+spec:
+  secretName: hellnet
+  commonName: "*.hellnet.com.br"
+  dnsNames:
+    - "*.hellnet.com.br"
+  issuerRef:
+    name: letsencrypt
+    kind: ClusterIssuer
+---
+# --- Gateway hellnet (Cilium, IP 192.168.1.254 via LB-IPAM em gateway-lb.yml): listeners http(80), https(443) e postgres(5432, TCP) ---
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: hellnet
+  namespace: kube-system
+spec:
+  gatewayClassName: cilium
+  addresses:
+    - type: IPAddress
+      value: 192.168.1.254
+  listeners:
+    - name: http
+      protocol: HTTP
+      port: 80
+    - name: https
+      protocol: HTTPS
+      port: 443
+      tls:
+        mode: Terminate
+        certificateRefs:
+          - name: hellnet
+      allowedRoutes:
+        namespaces:
+          from: All
+    - name: minio-s3
+      protocol: TCP
+      port: 9000
+      allowedRoutes:
+        namespaces:
+          from: Selector
+          selector:
+            matchLabels:
+              kubernetes.io/metadata.name: minio
+        kinds:
+          - group: gateway.networking.k8s.io
+            kind: TCPRoute
+    - name: postgres
+      protocol: TCP
+      port: 5432
+      allowedRoutes:
+        namespaces:
+          from: Selector
+          selector:
+            matchLabels:
+              kubernetes.io/metadata.name: tools
+        kinds:
+          - group: gateway.networking.k8s.io
+            kind: TCPRoute
+    - name: amqp
+      protocol: TCP
+      port: 5672
+      allowedRoutes:
+        namespaces:
+          from: Selector
+          selector:
+            matchLabels:
+              kubernetes.io/metadata.name: tools
+        kinds:
+          - group: gateway.networking.k8s.io
+            kind: TCPRoute
+    - name: kafka
+      protocol: TCP
+      port: 9092
+      allowedRoutes:
+        namespaces:
+          from: Selector
+          selector:
+            matchLabels:
+              kubernetes.io/metadata.name: tools
+        kinds:
+          - group: gateway.networking.k8s.io
+            kind: TCPRoute
+    - name: redis
+      protocol: TCP
+      port: 6379
+      allowedRoutes:
+        namespaces:
+          from: Selector
+          selector:
+            matchLabels:
+              kubernetes.io/metadata.name: tools
+        kinds:
+          - group: gateway.networking.k8s.io
+            kind: TCPRoute
+---
+# --- Redirect global: todo HTTP -> HTTPS (308, preserva metodo) ---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: hellnet-redirect
+  namespace: kube-system
+spec:
+  parentRefs:
+    - name: hellnet
+      namespace: kube-system
+      sectionName: http
+  hostnames:
+    - "hellnet.com.br"
+    - "*.hellnet.com.br"
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /
+      filters:
+        - type: RequestRedirect
+          requestRedirect:
+            scheme: https
+            port: 443
+            statusCode: 308
+---
+# --- Argo CD -> argocd.hellnet.com.br ---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: argocd
+  namespace: argocd
+spec:
+  parentRefs:
+    - name: hellnet
+      namespace: kube-system
+      sectionName: https
+  hostnames:
+    - "argocd.hellnet.com.br"
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /
+      backendRefs:
+        - name: argocd-server
+          port: 80
+---
+# --- PostgreSQL (TCP passthrough, sem TLS no Gateway) -> postgres-lh-rw:5432 ---
+apiVersion: gateway.networking.k8s.io/v1
+kind: TCPRoute
+metadata:
+  name: postgres
+  namespace: tools
+spec:
+  parentRefs:
+    - name: hellnet
+      namespace: kube-system
+      sectionName: postgres
+  rules:
+    - backendRefs:
+        - name: postgres-lh-rw
+          port: 5432
+---
+# --- Redis (autenticado com requirepass, Secret tools/redis-auth) -> redis:6379 ---
+apiVersion: gateway.networking.k8s.io/v1
+kind: TCPRoute
+metadata:
+  name: redis
+  namespace: tools
+spec:
+  parentRefs:
+    - name: hellnet
+      namespace: kube-system
+      sectionName: redis
+  rules:
+    - backendRefs:
+        - name: redis
+          port: 6379
+---
+# --- RabbitMQ AMQP (usuario hellnet, Secret rabbitmq) -> rabbitmq:5672 ---
+apiVersion: gateway.networking.k8s.io/v1
+kind: TCPRoute
+metadata:
+  name: rabbitmq-amqp
+  namespace: tools
+spec:
+  parentRefs:
+    - name: hellnet
+      namespace: kube-system
+      sectionName: amqp
+  rules:
+    - backendRefs:
+        - name: rabbitmq
+          port: 5672
+---
+# --- Kafka (Redpanda, SASL SCRAM) -> redpanda:9092 ---
+apiVersion: gateway.networking.k8s.io/v1
+kind: TCPRoute
+metadata:
+  name: redpanda-kafka
+  namespace: tools
+spec:
+  parentRefs:
+    - name: hellnet
+      namespace: kube-system
+      sectionName: kafka
+  rules:
+    - backendRefs:
+        - name: redpanda
+          port: 9092

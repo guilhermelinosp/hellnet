@@ -1,0 +1,22 @@
+# Longhorn v1.12.2 em no unico (homelab). replicaCount 1 NAO oferece redundancia contra falha de disco ou no:
+# a protecao real e o backup Velero -> Kopia -> R2.
+persistence:
+  defaultClass: true                  # StorageClass padrao desde a migracao de storage (make longhorn tambem aplica a anotacao)
+  defaultClassReplicaCount: 1
+  reclaimPolicy: Delete
+  recurringJobSelector:
+    enable: true                      # toda StorageClass longhorn ja nasce com o grupo de snapshots
+    jobList: '[{"name":"default","isGroup":true}]'   # string JSON (o chart nao aceita lista YAML)
+defaultSettings:
+  defaultDataPath: /var/lib/longhorn
+  # sem StorageClass estatica: so a dinamica 'longhorn' (padrao) existe; nenhum volume estatico em uso
+  defaultLonghornStaticStorageClass: ""
+  defaultReplicaCount: 1
+  storageReservedPercentageForDefaultDisk: 10
+csi:
+  attacherReplicaCount: 1
+  provisionerReplicaCount: 1
+  resizerReplicaCount: 1
+  snapshotterReplicaCount: 1
+longhornUI:
+  replicas: 1

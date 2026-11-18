@@ -1,0 +1,19 @@
+# KEDA (kedacore/keda 2.21.0): ScaledObject/ScaledJob/TriggerAuthentication. Um no, uma replica de cada componente.
+# Instalado em `make keda` (ns keda). O operador cria e gere o HPA dos ScaledObjects; o metrics apiserver do KEDA serve as
+# metricas externas (external.metrics.k8s.io) que esse HPA consome.
+operator:
+  replicaCount: 1
+metricsServer:
+  replicaCount: 1
+webhooks:
+  replicaCount: 1
+resources:
+  operator:
+    requests: {cpu: 50m, memory: 128Mi}
+    limits: {cpu: "1", memory: 512Mi}
+  metricServer:
+    requests: {cpu: 50m, memory: 128Mi}
+    limits: {cpu: "1", memory: 512Mi}
+  webhooks:
+    requests: {cpu: 20m, memory: 64Mi}
+    limits: {cpu: 500m, memory: 256Mi}

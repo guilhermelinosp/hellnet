@@ -1,0 +1,18 @@
+# Particao fast-platform -> redis por CiliumNetworkPolicy (egressDeny). Nao usa o Chaos Mesh: o NetworkChaos
+# precisa do iptables-legacy, ausente no kernel do Talos. Valida timeouts, retries e circuit breaker.
+# Aplicar:  kubectl apply -f chaos/experiments/partition-redis.yaml
+# Desfazer: kubectl delete -f chaos/experiments/partition-redis.yaml   (nao tem duracao: lembre de remover)
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: chaos-partition-redis
+  namespace: fast
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/instance: fast-platform
+  egressDeny:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: tools
+            app: redis

@@ -1,0 +1,17 @@
+# CNI externo (Cilium) e sem kube-proxy.
+# Pod/service CIDRs ja sao os defaults do Talos (10.244.0.0/16, 10.96.0.0/12).
+# Talos 1.14: remover os documentos desliga o Flannel gerenciado e o kube-proxy.
+apiVersion: v1alpha1
+kind: KubeProxyConfig
+$patch: delete
+---
+apiVersion: v1alpha1
+kind: KubeFlannelCNIConfig
+$patch: delete
+---
+# Single-node: o Talos gere o taint do control-plane pela configuracao (NodeTaintSpec) e o REAPLICA a cada
+# mudanca de config; remover com `kubectl taint ...-` nao dura. Sem isso nenhum pod novo agenda no unico no.
+apiVersion: v1alpha1
+kind: KubeNodeConfig
+taints:
+  $patch: delete

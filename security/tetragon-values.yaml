@@ -1,0 +1,7 @@
+# Apenas observacao (eventos de processo/rede); sem enforcement.
+tetragon:
+  prometheus:
+    enabled: true
+tetragonOperator:
+  prometheus:
+    enabled: true

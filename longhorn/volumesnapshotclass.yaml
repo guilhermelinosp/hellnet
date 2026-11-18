@@ -1,0 +1,11 @@
+# Usada pelo Velero (data mover). deletionPolicy Delete: o Velero apaga o snapshot apos mover os dados.
+apiVersion: snapshot.storage.k8s.io/v1
+kind: VolumeSnapshotClass
+metadata:
+  name: longhorn
+  labels:
+    velero.io/csi-volumesnapshot-class: "true"
+driver: driver.longhorn.io
+deletionPolicy: Delete
+parameters:
+  type: snap

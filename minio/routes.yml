@@ -1,0 +1,46 @@
+# MinIO (SILO, fork pgsty) - ns minio. Chart e valores: `make minio` + tools/minio-values.yaml.
+# Services gerados pelo chart (release `minio`): minio-silo:9000 (S3) e minio-silo-console:9001 (Console).
+# Credenciais root: Secret minio-root (criado por `make minio-secret`, nunca versionado).
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: minio
+---
+# --- Console (HTTP interno) exposto via HTTPS do Gateway hellnet (TLS wildcard *.hellnet.com.br) ---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: minio-console
+  namespace: minio
+spec:
+  parentRefs:
+    - name: hellnet
+      namespace: kube-system
+      sectionName: https
+  hostnames:
+    - "minio.hellnet.com.br"
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /
+      backendRefs:
+        - name: minio-silo-console
+          port: 9001
+---
+# --- S3 API: TCP passthrough na porta 9000 do Gateway hellnet (sem proxy HTTP) ---
+# TCPRoute nao tem hostname (TCP nao carrega SNI/Host): o endpoint S3 e minio.hellnet.com.br:9000.
+apiVersion: gateway.networking.k8s.io/v1
+kind: TCPRoute
+metadata:
+  name: minio-s3
+  namespace: minio
+spec:
+  parentRefs:
+    - name: hellnet
+      namespace: kube-system
+      sectionName: minio-s3
+  rules:
+    - backendRefs:
+        - name: minio-silo
+          port: 9000

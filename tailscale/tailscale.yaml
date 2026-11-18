@@ -1,0 +1,143 @@
+# Subnet router Tailscale (rede privada). Nada e publicado na internet: o pod anuncia
+# 192.168.1.2/32 (no do cluster) na tailnet; so dispositivos da tailnet alcancam o no.
+# Substitui o antigo conector Cloudflare WARP (removido).
+#
+# Modo userspace: sem NET_ADMIN/hostNetwork, compativel com PodSecurity restricted.
+#
+# Passos manuais (fora do repositorio):
+#   1. Auth key reutilizavel/ em https://login.tailscale.com/admin/settings/keys
+#      kubectl -n tailscale create secret generic tailscale-auth --from-literal=TS_AUTHKEY=<tskey-...>
+#   2. Aprovar a rota 192.168.1.2/32 em Machines > cluster-lan > Edit route settings
+#      (ou autoApprovers.routes na ACL para tag:k8s-lan).
+apiVersion: v1
+kind: List
+items:
+  - apiVersion: v1
+    kind: Namespace
+    metadata:
+      name: tailscale
+      labels:
+        pod-security.kubernetes.io/enforce: restricted
+
+  - apiVersion: v1
+    kind: PersistentVolumeClaim
+    metadata:
+      name: tailscale-state-lh
+      namespace: tailscale
+    spec:
+      accessModes: [ReadWriteOnce]
+      storageClassName: longhorn
+      resources:
+        requests:
+          storage: 64Mi
+
+  - apiVersion: apps/v1
+    kind: Deployment
+    metadata:
+      name: tailscale
+      namespace: tailscale
+      labels:
+        app: tailscale
+    spec:
+      replicas: 1
+      strategy:
+        type: Recreate
+      selector:
+        matchLabels:
+          app: tailscale
+      template:
+        metadata:
+          labels:
+            app: tailscale
+        spec:
+          automountServiceAccountToken: false
+          securityContext:
+            fsGroup: 1000
+            runAsNonRoot: true
+            runAsUser: 1000
+            runAsGroup: 1000
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: tailscale
+              image: docker.io/tailscale/tailscale:stable
+              env:
+                - name: TS_USERSPACE
+                  value: "true"
+                - name: TS_HOSTNAME
+                  value: cluster-lan
+                - name: TS_ROUTES
+                  value: "192.168.1.2/32,192.168.1.254/32"
+                - name: TS_KUBE_SECRET   # vazio: estado em disco, sem API do Kubernetes
+                  value: ""
+                - name: HOME
+                  value: /tmp
+                - name: TS_STATE_DIR
+                  value: /tmp/tailscale/ts   # subdir: a raiz do PVC e do root e o tailscaled nao consegue chmod nela
+                - name: TS_AUTHKEY
+                  valueFrom:
+                    secretKeyRef:
+                      name: tailscale-auth
+                      key: TS_AUTHKEY
+                - name: TS_ENABLE_HEALTH_CHECK
+                  value: "true"
+                - name: TS_LOCAL_ADDR_PORT
+                  value: 0.0.0.0:9002
+              ports:
+                - name: health
+                  containerPort: 9002
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: ["ALL"]
+              readinessProbe:
+                httpGet: { path: /healthz, port: health }
+                periodSeconds: 10
+              livenessProbe:
+                httpGet: { path: /healthz, port: health }
+                initialDelaySeconds: 15
+                periodSeconds: 20
+              volumeMounts:
+                - { name: tmp, mountPath: /tmp }
+                - { name: state, mountPath: /tmp/tailscale }  # identidade do no sobrevive a reinicios
+              resources:
+                requests: { cpu: 20m, memory: 48Mi }
+                limits: { cpu: 300m, memory: 192Mi }
+          volumes:
+            - name: tmp
+              emptyDir: {}
+            - name: state
+              persistentVolumeClaim:
+                claimName: tailscale-state-lh
+
+  # Tudo negado por padrao; saida so para DNS, o no (host) e a borda Tailscale (DERP/STUN/WireGuard).
+  - apiVersion: cilium.io/v2
+    kind: CiliumNetworkPolicy
+    metadata:
+      name: tailscale
+      namespace: tailscale
+    spec:
+      endpointSelector:
+        matchLabels:
+          app: tailscale
+      egress:
+        - toEndpoints:
+            - matchLabels:
+                io.kubernetes.pod.namespace: kube-system
+                k8s-app: kube-dns
+          toPorts:
+            - ports:
+                - { port: "53", protocol: ANY }
+        - toEntities:
+            - host
+            - remote-node
+            - ingress
+            - cluster
+        - toEntities:
+            - world
+          toPorts:
+            - ports:
+                - { port: "443", protocol: TCP }
+                - { port: "3478", protocol: UDP }
+                - { port: "41641", protocol: UDP }

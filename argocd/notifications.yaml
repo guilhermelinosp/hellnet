@@ -1,0 +1,55 @@
+# Argo CD Notifications -> GitHub (commit status no commit do hellnet-gitops que foi sincronizado).
+# Credencial: GitHub App hellnet-actions (statuses: write), chave no secret argocd-notifications-secret (key github-privateKey),
+# criada por `make argocd-notifications`. Quem se inscreve e a Application (annotation notifications.argoproj.io/subscribe.<gatilho>.github).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: argocd-notifications-cm
+  namespace: argocd
+data:
+  service.github: |
+    appID: "4932742"
+    installationID: "161432059"
+    privateKey: $github-privateKey
+
+  template.gh-pending: |
+    message: "{{.app.metadata.name}}: sincronizando"
+    github:
+      repoURLPath: "{{.app.spec.source.repoURL}}"
+      revisionPath: "{{.app.status.operationState.syncResult.revision}}"
+      status:
+        state: pending
+        label: "argocd/{{.app.metadata.name}}"
+        targetURL: "https://argocd.hellnet.com.br/applications/{{.app.metadata.name}}"
+  template.gh-success: |
+    message: "{{.app.metadata.name}}: implantado e saudavel"
+    github:
+      repoURLPath: "{{.app.spec.source.repoURL}}"
+      revisionPath: "{{.app.status.operationState.syncResult.revision}}"
+      status:
+        state: success
+        label: "argocd/{{.app.metadata.name}}"
+        targetURL: "https://argocd.hellnet.com.br/applications/{{.app.metadata.name}}"
+  template.gh-failure: |
+    message: "{{.app.metadata.name}}: falhou"
+    github:
+      repoURLPath: "{{.app.spec.source.repoURL}}"
+      revisionPath: "{{.app.status.operationState.syncResult.revision}}"
+      status:
+        state: failure
+        label: "argocd/{{.app.metadata.name}}"
+        targetURL: "https://argocd.hellnet.com.br/applications/{{.app.metadata.name}}"
+
+  trigger.on-sync-running: |
+    - when: app.status.operationState != nil && app.status.operationState.phase in ['Running']
+      send: [gh-pending]
+  trigger.on-deployed: |
+    - when: app.status.operationState != nil && app.status.operationState.phase in ['Succeeded'] && app.status.health.status == 'Healthy'
+      oncePer: app.status.operationState.syncResult.revision
+      send: [gh-success]
+  trigger.on-sync-failed: |
+    - when: app.status.operationState != nil && app.status.operationState.phase in ['Error', 'Failed']
+      send: [gh-failure]
+  trigger.on-health-degraded: |
+    - when: app.status.health.status == 'Degraded'
+      send: [gh-failure]

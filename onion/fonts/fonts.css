@@ -1,0 +1,648 @@
+@font-face {
+  font-family: 'Alfa Slab One';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(alfa-slab-one-400.woff2) format('woff2');
+  unicode-range: U+69, U+6e-6f;
+}
+@font-face {
+  font-family: 'Arvo';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(arvo-400.woff2) format('woff2');
+  unicode-range: U+69, U+6e-6f;
+}
+@font-face {
+  font-family: 'Audiowide';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(audiowide-400.woff2) format('woff2');
+  unicode-range: U+69, U+6e-6f;
+}
+@font-face {
+  font-family: 'Bangers';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(bangers-400.woff2) format('woff2');
+  unicode-range: U+69, U+6e-6f;
+}
+@font-face {
+  font-family: 'Bevan';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(bevan-400.woff2) format('woff2');
+  unicode-range: U+69, U+6e-6f;
+}
+@font-face {
+  font-family: 'Black Ops One';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(black-ops-one-400.woff2) format('woff2');
+  unicode-range: U+69, U+6e-6f;
+}
+@font-face {
+  font-family: 'Bowlby One';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(bowlby-one-400.woff2) format('woff2');
+  unicode-range: U+69, U+6e-6f;
+}
+@font-face {
+  font-family: 'Bubblegum Sans';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(bubblegum-sans-400.woff2) format('woff2');
+  unicode-range: U+69, U+6e-6f;
+}
+@font-face {
+  font-family: 'Butcherman';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(butcherman-400.woff2) format('woff2');
+  unicode-range: U+69, U+6e-6f;
+}
+@font-face {
+  font-family: 'Carter One';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(carter-one-400.woff2) format('woff2');
+  unicode-range: U+69, U+6e-6f;
+}
+@font-face {
+  font-family: 'Chakra Petch';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url(chakra-petch-700.woff2) format('woff2');
+  unicode-range: U+69, U+6e-6f;
+}
+@font-face {
+  font-family: 'Creepster';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(creepster-400.woff2) format('woff2');
+  unicode-range: U+69, U+6e-6f;
+}
+@font-face {
+  font-family: 'Days One';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(days-one-400.woff2) format('woff2');
+  unicode-range: U+69, U+6e-6f;
+}
+@font-face {
+  font-family: 'Eater';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(eater-400.woff2) format('woff2');
+  unicode-range: U+69, U+6e-6f;
+}
+@font-face {
+  font-family: 'Francois One';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(francois-one-400.woff2) format('woff2');
+  unicode-range: U+69, U+6e-6f;
+}
+@font-face {
+  font-family: 'Fredoka One';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(fredoka-one-400.woff2) format('woff2');
+  unicode-range: U+69, U+6e-6f;
+}
+@font-face {
+  font-family: 'Fruktur';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(fruktur-400.woff2) format('woff2');
+  unicode-range: U+69, U+6e-6f;
+}
+@font-face {
+  font-family: 'Graduate';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(graduate-400.woff2) format('woff2');
+  unicode-range: U+69, U+6e-6f;
+}
+@font-face {
+  font-family: 'Grenze Gotisch';
+  font-style: normal;
+  font-weight: 900;
+  font-display: swap;
+  src: url(grenze-gotisch-900.woff2) format('woff2');
+  unicode-range: U+69, U+6e-6f;
+}
+@font-face {
+  font-family: 'Gruppo';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(gruppo-400.woff2) format('woff2');
+  unicode-range: U+69, U+6e-6f;
+}
+@font-face {
+  font-family: 'Iceberg';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(iceberg-400.woff2) format('woff2');
+  unicode-range: U+69, U+6e-6f;
+}
+@font-face {
+  font-family: 'Jim Nightshade';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(jim-nightshade-400.woff2) format('woff2');
+  unicode-range: U+69, U+6e-6f;
+}
+@font-face {
+  font-family: 'Keania One';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(keania-one-400.woff2) format('woff2');
+  unicode-range: U+69, U+6e-6f;
+}
+@font-face {
+  font-family: 'Kelly Slab';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(kelly-slab-400.woff2) format('woff2');
+  unicode-range: U+69, U+6e-6f;
+}
+@font-face {
+  font-family: 'Lilita One';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(lilita-one-400.woff2) format('woff2');
+  unicode-range: U+69, U+6e-6f;
+}
+@font-face {
+  font-family: 'Luckiest Guy';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(luckiest-guy-400.woff2) format('woff2');
+  unicode-range: U+69, U+6e-6f;
+}
+@font-face {
+  font-family: 'Metal';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(metal-400.woff2) format('woff2');
+  unicode-range: U+69, U+6e-6f;
+}
+@font-face {
+  font-family: 'Metal Mania';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(metal-mania-400.woff2) format('woff2');
+  unicode-range: U+69, U+6e-6f;
+}
+@font-face {
+  font-family: 'Metamorphous';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(metamorphous-400.woff2) format('woff2');
+  unicode-range: U+69, U+6e-6f;
+}
+@font-face {
+  font-family: 'Michroma';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(michroma-400.woff2) format('woff2');
+  unicode-range: U+69, U+6e-6f;
+}
+@font-face {
+  font-family: 'Monoton';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(monoton-400.woff2) format('woff2');
+  unicode-range: U+69, U+6e-6f;
+}
+@font-face {
+  font-family: 'New Rocker';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(new-rocker-400.woff2) format('woff2');
+  unicode-range: U+69, U+6e-6f;
+}
+@font-face {
+  font-family: 'Nosifer';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(nosifer-400.woff2) format('woff2');
+  unicode-range: U+69, U+6e-6f;
+}
+@font-face {
+  font-family: 'Nova Cut';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(nova-cut-400.woff2) format('woff2');
+  unicode-range: U+69, U+6e-6f;
+}
+@font-face {
+  font-family: 'Nova Flat';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(nova-flat-400.woff2) format('woff2');
+  unicode-range: U+69, U+6e-6f;
+}
+@font-face {
+  font-family: 'Nova Mono';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(nova-mono-400.woff2) format('woff2');
+  unicode-range: U+69, U+6e-6f;
+}
+@font-face {
+  font-family: 'Nova Oval';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(nova-oval-400.woff2) format('woff2');
+  unicode-range: U+69, U+6e-6f;
+}
+@font-face {
+  font-family: 'Nova Round';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(nova-round-400.woff2) format('woff2');
+  unicode-range: U+69, U+6e-6f;
+}
+@font-face {
+  font-family: 'Nova Script';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(nova-script-400.woff2) format('woff2');
+  unicode-range: U+69, U+6e-6f;
+}
+@font-face {
+  font-family: 'Nova Slim';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(nova-slim-400.woff2) format('woff2');
+  unicode-range: U+69, U+6e-6f;
+}
+@font-face {
+  font-family: 'Nova Square';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(nova-square-400.woff2) format('woff2');
+  unicode-range: U+69, U+6e-6f;
+}
+@font-face {
+  font-family: 'Odibee Sans';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(odibee-sans-400.woff2) format('woff2');
+  unicode-range: U+69, U+6e-6f;
+}
+@font-face {
+  font-family: 'Offside';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(offside-400.woff2) format('woff2');
+  unicode-range: U+69, U+6e-6f;
+}
+@font-face {
+  font-family: 'Oldenburg';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(oldenburg-400.woff2) format('woff2');
+  unicode-range: U+69, U+6e-6f;
+}
+@font-face {
+  font-family: 'Orbitron';
+  font-style: normal;
+  font-weight: 900;
+  font-display: swap;
+  src: url(orbitron-900.woff2) format('woff2');
+  unicode-range: U+69, U+6e-6f;
+}
+@font-face {
+  font-family: 'Passion One';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(passion-one-400.woff2) format('woff2');
+  unicode-range: U+69, U+6e-6f;
+}
+@font-face {
+  font-family: 'Patua One';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(patua-one-400.woff2) format('woff2');
+  unicode-range: U+69, U+6e-6f;
+}
+@font-face {
+  font-family: 'Paytone One';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(paytone-one-400.woff2) format('woff2');
+  unicode-range: U+69, U+6e-6f;
+}
+@font-face {
+  font-family: 'Quantico';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(quantico-400.woff2) format('woff2');
+  unicode-range: U+69, U+6e-6f;
+}
+@font-face {
+  font-family: 'Rajdhani';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url(rajdhani-700.woff2) format('woff2');
+  unicode-range: U+69, U+6e-6f;
+}
+@font-face {
+  font-family: 'Revalia';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(revalia-400.woff2) format('woff2');
+  unicode-range: U+69, U+6e-6f;
+}
+@font-face {
+  font-family: 'Rokkitt';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(rokkitt-400.woff2) format('woff2');
+  unicode-range: U+69, U+6e-6f;
+}
+@font-face {
+  font-family: 'Rubik Beastly';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(rubik-beastly-400.woff2) format('woff2');
+  unicode-range: U+69, U+6e-6f;
+}
+@font-face {
+  font-family: 'Rubik Broken Fax';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(rubik-broken-fax-400.woff2) format('woff2');
+  unicode-range: U+69, U+6e-6f;
+}
+@font-face {
+  font-family: 'Rubik Burned';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(rubik-burned-400.woff2) format('woff2');
+  unicode-range: U+69, U+6e-6f;
+}
+@font-face {
+  font-family: 'Rubik Glitch';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(rubik-glitch-400.woff2) format('woff2');
+  unicode-range: U+69, U+6e-6f;
+}
+@font-face {
+  font-family: 'Rubik Pixels';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(rubik-pixels-400.woff2) format('woff2');
+  unicode-range: U+69, U+6e-6f;
+}
+@font-face {
+  font-family: 'Rubik Spray Paint';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(rubik-spray-paint-400.woff2) format('woff2');
+  unicode-range: U+69, U+6e-6f;
+}
+@font-face {
+  font-family: 'Rubik Wet Paint';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(rubik-wet-paint-400.woff2) format('woff2');
+  unicode-range: U+69, U+6e-6f;
+}
+@font-face {
+  font-family: 'Ruslan Display';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(ruslan-display-400.woff2) format('woff2');
+  unicode-range: U+69, U+6e-6f;
+}
+@font-face {
+  font-family: 'Sarpanch';
+  font-style: normal;
+  font-weight: 900;
+  font-display: swap;
+  src: url(sarpanch-900.woff2) format('woff2');
+  unicode-range: U+69, U+6e-6f;
+}
+@font-face {
+  font-family: 'Seymour One';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(seymour-one-400.woff2) format('woff2');
+  unicode-range: U+69, U+6e-6f;
+}
+@font-face {
+  font-family: 'Share Tech Mono';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(share-tech-mono-400.woff2) format('woff2');
+  unicode-range: U+69, U+6e-6f;
+}
+@font-face {
+  font-family: 'Silkscreen';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(silkscreen-400.woff2) format('woff2');
+  unicode-range: U+69, U+6e-6f;
+}
+@font-face {
+  font-family: 'Smokum';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(smokum-400.woff2) format('woff2');
+  unicode-range: U+69, U+6e-6f;
+}
+@font-face {
+  font-family: 'Smythe';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(smythe-400.woff2) format('woff2');
+  unicode-range: U+69, U+6e-6f;
+}
+@font-face {
+  font-family: 'Snowburst One';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(snowburst-one-400.woff2) format('woff2');
+  unicode-range: U+69, U+6e-6f;
+}
+@font-face {
+  font-family: 'Stalinist One';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(stalinist-one-400.woff2) format('woff2');
+  unicode-range: U+69, U+6e-6f;
+}
+@font-face {
+  font-family: 'Stoke';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(stoke-400.woff2) format('woff2');
+  unicode-range: U+69, U+6e-6f;
+}
+@font-face {
+  font-family: 'Syncopate';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url(syncopate-700.woff2) format('woff2');
+  unicode-range: U+69, U+6e-6f;
+}
+@font-face {
+  font-family: 'Taprom';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(taprom-400.woff2) format('woff2');
+  unicode-range: U+69, U+6e-6f;
+}
+@font-face {
+  font-family: 'Titan One';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(titan-one-400.woff2) format('woff2');
+  unicode-range: U+69, U+6e-6f;
+}
+@font-face {
+  font-family: 'Train One';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(train-one-400.woff2) format('woff2');
+  unicode-range: U+69, U+6e-6f;
+}
+@font-face {
+  font-family: 'Underdog';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(underdog-400.woff2) format('woff2');
+  unicode-range: U+69, U+6e-6f;
+}
+@font-face {
+  font-family: 'UnifrakturMaguntia';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(unifrakturmaguntia-400.woff2) format('woff2');
+  unicode-range: U+69, U+6e-6f;
+}
+@font-face {
+  font-family: 'Unlock';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(unlock-400.woff2) format('woff2');
+  unicode-range: U+69, U+6e-6f;
+}
+@font-face {
+  font-family: 'VT323';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(vt323-400.woff2) format('woff2');
+  unicode-range: U+69, U+6e-6f;
+}
+@font-face {
+  font-family: 'Vampiro One';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(vampiro-one-400.woff2) format('woff2');
+  unicode-range: U+69, U+6e-6f;
+}
+@font-face {
+  font-family: 'Wendy One';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(wendy-one-400.woff2) format('woff2');
+  unicode-range: U+69, U+6e-6f;
+}
+@font-face {
+  font-family: 'Yanone Kaffeesatz';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url(yanone-kaffeesatz-700.woff2) format('woff2');
+  unicode-range: U+69, U+6e-6f;
+}
+@font-face {
+  font-family: 'Yatra One';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(yatra-one-400.woff2) format('woff2');
+  unicode-range: U+69, U+6e-6f;
+}

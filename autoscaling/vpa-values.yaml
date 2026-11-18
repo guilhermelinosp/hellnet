@@ -1,0 +1,18 @@
+# Vertical Pod Autoscaler (fairwinds-stable/vpa 5.1.0, app 1.7.1): recommender + updater + admission controller.
+# Instalado em `make vpa` (ns vpa). Usa a Metrics API (metrics-server do cluster). O webhook tem failurePolicy Ignore: se o
+# admission controller cair, a criacao de pods continua. Modos do VPA: Off (so recomenda), Initial, Recreate, Auto.
+recommender:
+  enabled: true
+  resources:
+    requests: {cpu: 50m, memory: 128Mi}
+    limits: {cpu: "1", memory: 512Mi}
+updater:
+  enabled: true
+  resources:
+    requests: {cpu: 20m, memory: 64Mi}
+    limits: {cpu: 500m, memory: 256Mi}
+admissionController:
+  enabled: true
+  resources:
+    requests: {cpu: 20m, memory: 64Mi}
+    limits: {cpu: 500m, memory: 256Mi}

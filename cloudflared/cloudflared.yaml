@@ -1,0 +1,125 @@
+# Conector do Cloudflare Tunnel (tunel NOMEADO, gerenciado no painel Zero Trust).
+#
+# Este e so o conector de saida: quais hostnames existem e para onde vao e configurado no painel
+# da Cloudflare (Networks > Tunnels > <tunel> > Public Hostname). Hoje nao ha nenhum hostname publicado.
+#
+# Pre-requisito: criar o Secret com o token do tunel SEM expo-lo (o token nao fica no repositorio):
+#   pbpaste | kubectl create secret generic cloudflared-token -n cloudflared --from-file=token=/dev/stdin
+# Sem o Secret o pod fica em CreateContainerConfigError e nada fica exposto.
+#
+# Cada novo destino atras do tunel precisa de uma regra de egress na NetworkPolicy `cloudflared`
+# (e de ingress na do destino): o cloudflared nao alcanca nada alem do que for liberado aqui.
+apiVersion: v1
+kind: List
+items:
+  - apiVersion: v1
+    kind: Namespace
+    metadata:
+      name: cloudflared
+      labels:
+        pod-security.kubernetes.io/enforce: restricted
+
+  - apiVersion: apps/v1
+    kind: Deployment
+    metadata:
+      name: cloudflared
+      namespace: cloudflared
+      labels:
+        app: cloudflared
+    spec:
+      replicas: 1
+      selector:
+        matchLabels:
+          app: cloudflared
+      template:
+        metadata:
+          labels:
+            app: cloudflared
+        spec:
+          automountServiceAccountToken: false
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65532
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: cloudflared
+              image: docker.io/cloudflare/cloudflared:latest
+              args: ["tunnel", "--no-autoupdate", "--metrics", "0.0.0.0:2000", "run"]
+              env:
+                - name: TUNNEL_TOKEN
+                  valueFrom:
+                    secretKeyRef:
+                      name: cloudflared-token
+                      key: token
+              ports:
+                - name: metrics
+                  containerPort: 2000
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: ["ALL"]
+              readinessProbe:
+                httpGet: { path: /ready, port: metrics }
+                periodSeconds: 10
+              livenessProbe:
+                httpGet: { path: /ready, port: metrics }
+                initialDelaySeconds: 15
+                periodSeconds: 20
+              resources:
+                requests: { cpu: 20m, memory: 48Mi }
+                limits: { cpu: 300m, memory: 128Mi }
+
+  # ---------------------------------------------------------------- isolamento de rede
+  # Tudo negado por padrao no namespace.
+  - apiVersion: networking.k8s.io/v1
+    kind: NetworkPolicy
+    metadata:
+      name: default-deny
+      namespace: cloudflared
+    spec:
+      podSelector: {}
+      policyTypes: ["Ingress", "Egress"]
+
+  - apiVersion: networking.k8s.io/v1
+    kind: NetworkPolicy
+    metadata:
+      name: allow-dns
+      namespace: cloudflared
+    spec:
+      podSelector: {}
+      policyTypes: ["Egress"]
+      egress:
+        - to:
+            - namespaceSelector:
+                matchLabels:
+                  kubernetes.io/metadata.name: kube-system
+              podSelector:
+                matchLabels:
+                  k8s-app: kube-dns
+          ports:
+            - { protocol: UDP, port: 53 }
+            - { protocol: TCP, port: 53 }
+
+  # Saida: so a borda da Cloudflare (7844 TCP/UDP e 443), nunca enderecos
+  # privados (pods, servicos e no do cluster ficam fora do alcance, inclusive o Argo CD).
+  - apiVersion: networking.k8s.io/v1
+    kind: NetworkPolicy
+    metadata:
+      name: cloudflared
+      namespace: cloudflared
+    spec:
+      podSelector:
+        matchLabels:
+          app: cloudflared
+      policyTypes: ["Egress"]
+      egress:
+        - to:
+            - ipBlock:
+                cidr: 0.0.0.0/0
+                except: ["10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "169.254.0.0/16", "127.0.0.0/8", "100.64.0.0/10"]
+          ports:
+            - { protocol: TCP, port: 7844 }
+            - { protocol: UDP, port: 7844 }
+            - { protocol: TCP, port: 443 }

@@ -1,0 +1,7 @@
+# Argo Rollouts: canary/blue-green para os fast-*; dashboard desligado (acesso so por port-forward se precisar).
+controller:
+  replicas: 1
+  metrics:
+    enabled: true
+dashboard:
+  enabled: false

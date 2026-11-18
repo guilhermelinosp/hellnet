@@ -1,0 +1,15 @@
+# Registry local do homelab com nome DNS interno, sem IP nos manifests.
+# O containerd do no resolve nomes pelo /etc/hosts do proprio no (nao pelo CoreDNS do cluster), por isso
+# a entrada em extraHostEntries: registry.hellnet.com.br -> IP do no, onde o registry escuta (hostPort 5000).
+machine:
+  network:
+    extraHostEntries:
+      - ip: 192.168.1.2
+        aliases:
+          - registry.hellnet.com.br
+---
+apiVersion: v1alpha1
+kind: RegistryMirrorConfig
+name: registry.hellnet.com.br:5000
+endpoints:
+  - url: http://registry.hellnet.com.br:5000

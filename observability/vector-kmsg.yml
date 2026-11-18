@@ -1,0 +1,65 @@
+apiVersion: v1
+kind: List
+items:
+  - apiVersion: v1
+    kind: ConfigMap
+    metadata:
+      name: vector-kmsg
+      namespace: observability
+    data:
+      vector.yaml: |
+        data_dir: /tmp/vector
+        sources:
+          kmsg:
+            type: socket
+            mode: tcp
+            address: 127.0.0.1:6051
+            decoding:
+              codec: json
+        sinks:
+          loki:
+            type: loki
+            inputs: [kmsg]
+            endpoint: http://loki.observability.svc:3100
+            labels:
+              service_name: talos-kernel
+              host: hellnet
+            encoding:
+              codec: json
+            out_of_order_action: accept
+  - apiVersion: apps/v1
+    kind: Deployment
+    metadata:
+      name: vector-kmsg
+      namespace: observability
+    spec:
+      replicas: 1
+      selector:
+        matchLabels:
+          app: vector-kmsg
+      template:
+        metadata:
+          labels:
+            app: vector-kmsg
+        spec:
+          hostNetwork: true
+          dnsPolicy: ClusterFirstWithHostNet
+          containers:
+            - name: vector
+              image: timberio/vector:latest-alpine
+              args: ["--config", "/etc/vector/vector.yaml"]
+              resources:
+                requests:
+                  cpu: 20m
+                  memory: 64Mi
+                limits:
+                  cpu: 200m
+                  memory: 256Mi
+              volumeMounts:
+                - name: config
+                  mountPath: /etc/vector
+                  readOnly: true
+          volumes:
+            - name: config
+              configMap:
+                name: vector-kmsg

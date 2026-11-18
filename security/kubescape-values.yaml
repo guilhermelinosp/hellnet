@@ -1,0 +1,29 @@
+# Kubescape: so a varredura de configuracao dos workloads (frameworks NSA/CIS/MITRE) e os resultados como CRDs.
+# Desligado de proposito o que duplica ou nao funciona no Talos: vulnerabilidades/SBOM (Trivy faz), runtime/rede/seccomp
+# (Tetragon + Cilium), admission (Kyverno) e tudo que depende do node-agent (exige hostPath/eBPF).
+clusterName: hellnet
+capabilities:
+  operator: enable
+  configurationScan: enable
+  continuousScan: disable
+  nodeScan: disable
+  nodeSbomGeneration: disable
+  scanEmbeddedSBOMs: disable
+  vulnerabilityScan: disable
+  relevancy: disable
+  vexGeneration: disable
+  runtimeObservability: disable
+  networkPolicyService: disable
+  networkEventsStreaming: disable
+  runtimeDetection: disable
+  malwareDetection: disable
+  nodeProfileService: disable
+  admissionController: disable
+  httpDetection: disable
+  seccompProfileService: disable
+  syncSBOM: disable
+  prometheusExporter: disable
+
+# Persistencia do storage do Kubescape em Longhorn (dados sao cache de scan, regenerados pelo operador)
+persistence:
+  storageClass: longhorn

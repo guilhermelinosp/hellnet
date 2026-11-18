@@ -1,0 +1,8 @@
+# Envia o log do kernel (kmsg) do no para o Loki, para sobreviver a travamentos/reboots (o dmesg do Talos so guarda o boot atual).
+# Receptor: Deployment `vector-kmsg` (observability/vector-kmsg.yml), hostNetwork, escuta so em 127.0.0.1:6051.
+# Aplicar: talosctl -n 192.168.1.2 patch machineconfig --mode=no-reboot --patch @talos/kmsg-patch.yaml
+# Reverter: talosctl -n 192.168.1.2 patch machineconfig --mode=no-reboot --patch '[{"op":"remove","path":"/..."}]' ou remover o documento KmsgLogConfig da config.
+apiVersion: v1alpha1
+kind: KmsgLogConfig
+name: loki
+url: tcp://127.0.0.1:6051/

@@ -1,0 +1,9 @@
+# DNS do no 100% Cloudflare. O resolver anterior (DHCP -> roteador 192.168.1.1) dava timeout intermitente
+# e derrubava o pull de imagem (kubelet/containerd) e o CoreDNS (encaminha ao resolver do host).
+# Aplicar: talosctl -n 192.168.1.2 patch machineconfig --mode=no-reboot --patch @talos/dns-patch.yaml
+# Reverter: remover `nameservers` do documento ResolverConfig (volta ao DHCP).
+apiVersion: v1alpha1
+kind: ResolverConfig
+nameservers:
+  - address: 1.1.1.1
+  - address: 1.0.0.1

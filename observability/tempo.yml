@@ -1,0 +1,143 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: observability
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: tempo
+  namespace: observability
+  annotations:
+    prometheus.io/scrape: "true"
+    prometheus.io/port: "3200"
+    prometheus.io/path: "/metrics"
+data:
+  tempo.yml: |
+    server:
+      http_listen_port: 3200
+    distributor:
+      receivers:
+        otlp:
+          protocols:
+            grpc:
+              endpoint: 0.0.0.0:4317
+            http:
+              endpoint: 0.0.0.0:4318
+    # Tempo latest uses live-store instead of the legacy ingester block.
+    live_store:
+      ring:
+        kvstore:
+          store: inmemory
+      partition_ring:
+        kvstore:
+          store: inmemory
+      max_trace_idle: 10s
+      max_block_duration: 5m
+      remove_owner_on_shutdown: true
+    backend_worker:
+      ring:
+        kvstore:
+          store: inmemory
+    storage:
+      trace:
+        backend: local
+        wal:
+          path: /var/lib/tempo/wal
+        local:
+          path: /var/lib/tempo/blocks
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: tempo
+  namespace: observability
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: tempo
+  template:
+    metadata:
+      labels:
+        app: tempo
+    spec:
+      securityContext:
+        fsGroup: 10001                      # tempo roda como 10001 (imagem oficial, distroless)
+        fsGroupChangePolicy: OnRootMismatch
+
+      containers:
+        - name: tempo
+          image: grafana/tempo:latest
+          args:
+            - -config.file=/etc/tempo/tempo.yml
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: 500m
+              memory: 1Gi
+          readinessProbe:
+            httpGet:
+              path: /ready
+              port: 3200
+            periodSeconds: 10
+          ports:
+            - name: tempo
+              containerPort: 3200
+            - name: grpc
+              containerPort: 4317
+            - name: http
+              containerPort: 4318
+          volumeMounts:
+            - name: config
+              mountPath: /etc/tempo
+            - name: data
+              mountPath: /var/lib/tempo
+      volumes:
+        - name: config
+          configMap:
+            name: tempo
+        - name: data
+          persistentVolumeClaim:
+            claimName: tempo-data-lh
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: tempo-data-lh
+  namespace: observability
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 5Gi
+  storageClassName: longhorn
+  volumeMode: Filesystem
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: tempo
+  namespace: observability
+  annotations:
+    prometheus.io/scrape: "true"
+    prometheus.io/port: "3200"
+    prometheus.io/path: "/metrics"
+spec:
+  selector:
+    app: tempo
+  ports:
+    - name: tempo
+      port: 3200
+      targetPort: 3200
+    - name: grpc
+      port: 4317
+      targetPort: 4317
+    - name: http
+      port: 4318
+      targetPort: 4318

@@ -1,0 +1,153 @@
+# Cassandra 5.0.9 (imagem oficial cassandra) - standalone, 1 replica.
+# Namespace tools (ja existente), PVC 10Gi Longhorn, Service ClusterIP 9042 (sem Ingress/HTTPRoute/Gateway).
+# Endpoint CQL: cassandra.tools.svc.cluster.local:9042
+apiVersion: v1
+kind: Service
+metadata:
+  name: cassandra-headless
+  namespace: tools
+spec:
+  clusterIP: None
+  selector:
+    app: cassandra
+  ports:
+    - name: cql
+      port: 9042
+    - name: intra
+      port: 7000
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: cassandra
+  namespace: tools
+spec:
+  type: ClusterIP
+  selector:
+    app: cassandra
+  ports:
+    - name: cql
+      port: 9042
+      targetPort: 9042
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: cassandra
+  namespace: tools
+spec:
+  replicas: 1
+  serviceName: cassandra-headless
+  selector:
+    matchLabels:
+      app: cassandra
+  template:
+    metadata:
+      labels:
+        app: cassandra
+    spec:
+      securityContext:
+        # Roda como cassandra (uid/gid 999 da imagem). Sem root: o entrypoint nao consegue chown com capabilities removidas.
+        runAsNonRoot: true
+        runAsUser: 999
+        runAsGroup: 999
+        fsGroup: 999
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile:
+          type: RuntimeDefault
+      # initContainer copia a configuracao da imagem para um volume gravavel e liga PasswordAuthenticator/CassandraAuthorizer.
+      initContainers:
+        - name: prepare-conf
+          image: cassandra:5.0.9
+          command:
+            - sh
+            - -c
+            - |
+              cp -a /etc/cassandra/. /conf/
+              sed -i -e 's/^authenticator:.*/authenticator: PasswordAuthenticator/' \
+                     -e 's/^authorizer:.*/authorizer: CassandraAuthorizer/' /conf/cassandra.yaml
+              grep -q '^authenticator: PasswordAuthenticator' /conf/cassandra.yaml
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: conf
+              mountPath: /conf
+      containers:
+        - name: cassandra
+          image: cassandra:5.0.9
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: cql
+              containerPort: 9042
+            - name: intra
+              containerPort: 7000
+          env:
+            - name: CASSANDRA_CLUSTER_NAME
+              value: hellnet
+            - name: CASSANDRA_DC
+              value: dc1
+            - name: CASSANDRA_RACK
+              value: rack1
+            # Autenticacao: ajustada no cassandra.yaml pelo initContainer (CASSANDRA_AUTHENTICATOR via env nao e aplicado pela imagem).
+            # Credenciais do superusuario de bootstrap (Secret cassandra-auth, criado por `make cassandra-secret`).
+            - name: CQL_USER
+              valueFrom:
+                secretKeyRef:
+                  name: cassandra-auth
+                  key: username
+            - name: CQL_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: cassandra-auth
+                  key: password
+            - name: MAX_HEAP_SIZE
+              value: 1G
+            - name: HEAP_NEWSIZE
+              value: 256M
+          resources:
+            requests:
+              cpu: 500m
+              memory: 1Gi
+            limits:
+              cpu: "1"
+              memory: 2Gi
+          # Bootstrap do Cassandra e lento: startupProbe com folga evita reinicio durante a subida.
+          startupProbe:
+            tcpSocket:
+              port: 9042
+            periodSeconds: 10
+            failureThreshold: 60
+          livenessProbe:
+            tcpSocket:
+              port: 9042
+            periodSeconds: 20
+            timeoutSeconds: 5
+            failureThreshold: 5
+          readinessProbe:
+            tcpSocket:
+              port: 9042
+            periodSeconds: 10
+            timeoutSeconds: 5
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/cassandra
+            - name: conf
+              mountPath: /etc/cassandra
+      volumes:
+        - name: conf
+          emptyDir: {}
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        storageClassName: longhorn
+        resources:
+          requests:
+            storage: 10Gi

@@ -1,0 +1,97 @@
+ipam:
+  mode: kubernetes
+
+routingMode: native
+autoDirectNodeRoutes: true
+directRoutingDevice: enp129s0
+ipv4NativeRoutingCIDR: 10.244.0.0/16
+
+kubeProxyReplacement: true
+
+k8sServiceHost: localhost  # KubePrism (Talos)
+k8sServicePort: 7445
+
+operator:
+  replicas: 1
+
+image:
+  pullPolicy: IfNotPresent
+
+ipv4:
+  enabled: true
+
+ipv6:
+  enabled: false
+
+enableIPv4Masquerade: true
+
+nodePort:
+  enabled: true
+
+hostPort:
+  enabled: true
+
+externalIPs:
+  enabled: true
+
+l2announcements:
+  enabled: true
+
+gatewayAPI:
+  enabled: true
+  hostNetwork:
+    enabled: false
+  useRemoteAddress: false
+  secretsNamespace:
+    create: false
+    name: kube-system
+
+envoyConfig:
+  secretsNamespace:
+    create: false
+    name: kube-system
+
+tls:
+  secretsNamespace:
+    create: false
+    name: kube-system
+
+l7Proxy: true
+
+prometheus:
+  enabled: true
+  port: 9962
+
+proxy:
+  enabled: true
+
+envoy:
+  enabled: true
+  log:
+    accessLogEnabled: false
+  securityContext:
+    capabilities:
+      envoy:
+        - NET_ADMIN
+        - SYS_ADMIN
+        - NET_BIND_SERVICE
+      keepCapNetBindService: true
+
+cgroup:
+  autoMount:
+    enabled: false
+  hostRoot: /sys/fs/cgroup
+
+# Talos nao permite SYS_MODULE (modulos de kernel nao carregam em runtime)
+securityContext:
+  capabilities:
+    ciliumAgent: [CHOWN, KILL, NET_ADMIN, NET_RAW, IPC_LOCK, SYS_ADMIN, SYS_RESOURCE, DAC_OVERRIDE, FOWNER, SETGID, SETUID]
+    cleanCiliumState: [NET_ADMIN, SYS_ADMIN, SYS_RESOURCE]
+
+# Hubble RELIGADO a pedido do usuario (2026-11-05) para expor hubble.hellnet.com.br.
+hubble:
+  enabled: true
+  relay:
+    enabled: true
+  ui:
+    enabled: true

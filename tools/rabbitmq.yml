@@ -1,0 +1,149 @@
+# RabbitMQ: filas e pub/sub (papel de SQS/SNS via AMQP). Topics/eventos em escala ficam no Redpanda.
+#   fila (SQS)        -> queue (ack, retry, dead-letter exchange)
+#   pub/sub (SNS)     -> exchange fanout/topic ligada a varias filas
+#
+# Pre-requisito: o Secret `rabbitmq` (ns tools) com `username` e `password`, criado SEM expor os valores:
+#   kubectl -n tools create secret generic rabbitmq --from-literal=username=admin \
+#     --from-literal=password="$(openssl rand -base64 24 | tr -d '/+=' | cut -c1-24)"
+# Painel com tela de login: guest/guest (criado por `make rabbitmq-init`) ou o usuario admin (Secret rabbitmq).
+# Acesso: port-forward (`make forward`) em 127.0.0.1:5672 (AMQP) e :15672 (painel de gerenciamento);
+# dentro do cluster: rabbitmq.tools.svc.cluster.local:5672. Metricas Prometheus em :15692.
+# Sondas por porta (nao `rabbitmq-diagnostics`): cada execucao sobe uma VM Erlang e estourava o timeout durante a
+# inicializacao (~50 s), reiniciando o broker em ciclo.
+apiVersion: v1
+kind: List
+items:
+- apiVersion: v1
+  kind: Namespace
+  metadata:
+    name: tools
+- apiVersion: v1
+  kind: ConfigMap
+  metadata:
+    name: rabbitmq-conf
+    namespace: tools
+  data:
+    20-guest.conf: 'loopback_users = none
+
+      '
+- apiVersion: apps/v1
+  kind: StatefulSet
+  metadata:
+    name: rabbitmq
+    namespace: tools
+  spec:
+    replicas: 1
+    serviceName: rabbitmq
+    selector:
+      matchLabels:
+        app: rabbitmq
+    template:
+      metadata:
+        labels:
+          app: rabbitmq
+      spec:
+        securityContext:
+          fsGroup: 999                        # rabbitmq roda como 999 (imagem oficial)
+          fsGroupChangePolicy: OnRootMismatch
+        containers:
+        - name: rabbitmq
+          image: rabbitmq:management-alpine
+          env:
+          - name: RABBITMQ_DEFAULT_USER
+            valueFrom:
+              secretKeyRef:
+                name: rabbitmq
+                key: username
+          - name: RABBITMQ_DEFAULT_PASS
+            valueFrom:
+              secretKeyRef:
+                name: rabbitmq
+                key: password
+          ports:
+          - name: amqp
+            containerPort: 5672
+          - name: management
+            containerPort: 15672
+          - name: metrics
+            containerPort: 15692
+          readinessProbe:
+            tcpSocket:
+              port: amqp
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket:
+              port: amqp
+            periodSeconds: 30
+            failureThreshold: 4
+          resources:
+            requests:
+              cpu: 200m
+              memory: 512Mi
+            limits:
+              cpu: '4'
+              memory: 2Gi
+          volumeMounts:
+          - mountPath: /var/lib/rabbitmq
+            name: data-lh
+          - mountPath: /etc/rabbitmq/conf.d/20-guest.conf
+            name: conf
+            subPath: 20-guest.conf
+          startupProbe:
+            tcpSocket:
+              port: amqp
+            periodSeconds: 10
+            failureThreshold: 36
+        volumes:
+        - name: conf
+          configMap:
+            name: rabbitmq-conf
+    volumeClaimTemplates:
+    - apiVersion: v1
+      kind: PersistentVolumeClaim
+      metadata:
+        name: data-lh
+      spec:
+        accessModes:
+        - ReadWriteOnce
+        resources:
+          requests:
+            storage: 5Gi
+        storageClassName: longhorn
+- apiVersion: v1
+  kind: Service
+  metadata:
+    name: rabbitmq
+    namespace: tools
+  spec:
+    selector:
+      app: rabbitmq
+    ports:
+    - name: amqp
+      port: 5672
+      targetPort: 5672
+    - name: management
+      port: 15672
+      targetPort: 15672
+    - name: metrics
+      port: 15692
+      targetPort: 15692
+- apiVersion: gateway.networking.k8s.io/v1
+  kind: HTTPRoute
+  metadata:
+    name: rabbitmq
+    namespace: tools
+  spec:
+    hostnames:
+    - rabbitmq.hellnet.com.br
+    parentRefs:
+    - name: hellnet
+      namespace: kube-system
+      sectionName: https
+    rules:
+    - backendRefs:
+      - name: rabbitmq
+        port: 15672
+      matches:
+      - path:
+          type: PathPrefix
+          value: /

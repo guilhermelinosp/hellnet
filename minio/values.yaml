@@ -1,0 +1,60 @@
+# SILO (pgsty, fork MinIO AGPL-3.0) - chart helm/silo 7.0.5, appVersion RELEASE.2026-11-12T00-00-00Z
+# Single-node: mode standalone, 1 disco, PVC Longhorn. Credenciais root no Secret minio-root (criado por `make minio-secret`).
+mode: standalone
+replicas: 1
+pools: 1
+drivesPerNode: 1
+
+image:
+  repository: docker.io/pgsty/silo
+  tag: RELEASE.2026-11-12T00-00-00Z
+  pullPolicy: IfNotPresent
+
+mcImage:
+  repository: docker.io/pgsty/mc
+  tag: RELEASE.2026-11-12T00-00-00Z
+
+existingSecret: minio-root
+
+# TLS do S3 desligado (passthrough TCP no Gateway, LAN). Console TLS e tratado pelo Gateway.
+tls:
+  enabled: false
+
+persistence:
+  enabled: true
+  storageClass: longhorn
+  size: 20Gi
+  accessMode: ReadWriteOnce
+
+service:
+  type: ClusterIP
+  port: "9000"
+
+consoleService:
+  type: ClusterIP
+  port: "9001"
+
+ingress:
+  enabled: false
+
+consoleIngress:
+  enabled: false
+
+# Least privilege: o chart renderiza este mapa tal como esta no container.
+containerSecurityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: false
+  runAsNonRoot: true
+  capabilities:
+    drop: ["ALL"]
+
+resources:
+  requests:
+    memory: 512Mi
+    cpu: 100m
+  limits:
+    memory: 2Gi
+
+# Usuarios, buckets e policies: definidos depois da validacao (least privilege, sem root nas apps).
+users: []
+buckets: []

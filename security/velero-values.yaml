@@ -1,0 +1,39 @@
+# Velero 12.2.3 (app 1.18.2) -> Cloudflare R2 (bucket "backup", prefixo NOVO homelab/velero-v2) com Kopia.
+# O prefixo antigo homelab/velero (repositorios Kopia com senha padrao) fica intocado.
+# Pre-requisitos (criados fora do Git, nenhum valor e impresso):
+#   - Secret "velero-credentials" (chave "cloud"): make velero-init
+#   - Secret "velero-repo-credentials" (chave "repository-password"): senha propria do Kopia
+# Volumes: CSI snapshot (Longhorn) + data mover (snapshotMoveData). Sem copia por arquivos (fs-backup).
+initContainers:
+- name: velero-plugin-for-aws
+  image: velero/velero-plugin-for-aws:v1.14.4
+  volumeMounts:
+  - mountPath: /target
+    name: plugins
+credentials:
+  existingSecret: velero-credentials
+configuration:
+  defaultRepoMaintainFrequency: 1h0m0s   # frequencia de manutencao do Kopia (evita repositorios com 0s criados pelo data mover)
+  features: EnableCSI
+  backupStorageLocation:
+  - name: default
+    provider: aws
+    bucket: backup
+    prefix: homelab/velero-v2
+    config:
+      region: auto
+      s3ForcePathStyle: "true"
+      s3Url: https://72847a4eb0bf8d96a999fa423fe96768.r2.cloudflarestorage.com
+      checksumAlgorithm: ""
+  volumeSnapshotLocation: []
+deployNodeAgent: true
+snapshotsEnabled: true
+schedules:
+  daily:
+    schedule: "0 3 * * *"
+    template:
+      ttl: 168h                      # retencao de 7 dias
+      snapshotVolumes: true
+      snapshotMoveData: true         # snapshot CSI do Longhorn -> Kopia -> R2
+      defaultVolumesToFsBackup: false
+      excludedNamespaces: []         # inclui kube-system (Gateway, HTTPRoutes, Certificates, Cilium)

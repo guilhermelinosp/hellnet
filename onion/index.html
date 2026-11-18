@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>onion</title>
+  <link href="fonts.css" rel="stylesheet">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      background: #000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+    }
+    h1 {
+      color: #fff;
+      font-size: clamp(1.5rem, 5vw, 3rem);
+      font-weight: 400;
+      letter-spacing: 2px;
+    }
+  </style>
+</head>
+<body>
+  <h1 id="t">onion</h1>
+  <script>
+    const f = [
+      'Creepster','Orbitron','Black Ops One','Rubik Glitch',
+      'Nosifer','Audiowide','Metal Mania','Rubik Spray Paint',
+      'Quantico','Eater','VT323','Rajdhani',
+      'Butcherman','Michroma','Rubik Wet Paint','Share Tech Mono',
+      'Jim Nightshade','Chakra Petch','Rubik Pixels','Fruktur',
+      'Syncopate','Sarpanch','Smokum','Rubik Burned',
+      'UnifrakturMaguntia','Rubik Beastly','Silkscreen','Rubik Broken Fax',
+      'Grenze Gotisch','Snowburst One','Gruppo','Graduate',
+      'Iceberg','Keania One','Kelly Slab','Metal',
+      'Metamorphous','Monoton','New Rocker','Nova Cut',
+      'Nova Flat','Nova Mono','Nova Oval','Nova Round',
+      'Nova Script','Nova Slim','Nova Square','Odibee Sans',
+      'Offside','Oldenburg','Revalia','Ruslan Display',
+      'Seymour One','Smythe','Stalinist One','Stoke',
+      'Taprom','Train One','Underdog','UnifrakturCook',
+      'Unlock','Vampiro One','Wendy One','Yatra One',
+      'Bangers','Bevan','Bubblegum Sans','Carter One',
+      'Fredoka One','Lilita One','Luckiest Guy','Passion One',
+      'Paytone One','Bowlby One','Days One','Francois One',
+      'Alfa Slab One','Arvo','Patua One','Rokkitt',
+      'Titan One','Yanone Kaffeesatz',
+    ];
+    for (let i = f.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [f[i], f[j]] = [f[j], f[i]]; }
+    const e = document.getElementById('t');
+    let i = 0;
+    setInterval(() => { e.style.fontFamily = `'${f[i++%f.length]}'`; }, 150);
+  </script>
+</body>
+</html>

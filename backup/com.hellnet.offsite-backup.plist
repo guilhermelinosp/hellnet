@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Backup semanal do etcd: snapshot (make backup) + envio criptografado (offsite-backup) para R2 (e OCI, se o remote existir).
+     Domingo 03:00. O Mac precisa estar ligado e alcancar o no (LAN ou Tailscale); se estiver dormindo, roda no proximo despertar.
+     NAO instalado: so depois de confirmar a chave PRIVADA do age. Instalar:
+       cp ~/.talos/cluster/backup/com.hellnet.offsite-backup.plist ~/Library/LaunchAgents/
+       launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.hellnet.offsite-backup.plist
+     Remover: launchctl bootout gui/$(id -u)/com.hellnet.offsite-backup && rm ~/Library/LaunchAgents/com.hellnet.offsite-backup.plist
+     Logs: /tmp/offsite-backup.log -->
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>com.hellnet.offsite-backup</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/bin/zsh</string><string>-lc</string>
+    <string>export PATH=/opt/homebrew/bin:$HOME/.local/bin:$PATH; make -C $HOME/.talos/cluster backup &amp;&amp; $HOME/bin/offsite-backup --yes</string>
+  </array>
+  <key>StartCalendarInterval</key>
+  <dict><key>Weekday</key><integer>0</integer><key>Hour</key><integer>3</integer><key>Minute</key><integer>0</integer></dict>
+  <key>StandardOutPath</key><string>/tmp/offsite-backup.log</string>
+  <key>StandardErrorPath</key><string>/tmp/offsite-backup.log</string>
+</dict>
+</plist>

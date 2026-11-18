@@ -1,0 +1,13 @@
+# Scans serializados: com a concorrencia padrao (10) os jobs disputam o cache do Trivy
+# (lock) e estouram o rate limit de pull, saturando a CPU do no unico.
+# Infra assessment e compliance (CIS) desligados: o node-collector exige /etc/systemd e hostPath do host,
+# que nao existem no Talos (rootfs somente leitura) e o pod falha com CreateContainerError.
+operator:
+  scanJobsConcurrentLimit: 1
+  vulnerabilityScannerScanOnlyCurrentRevisions: true
+  infraAssessmentScannerEnabled: false
+  clusterComplianceEnabled: false
+serviceMonitor:
+  enabled: false
+trivy:
+  ignoreUnfixed: true
