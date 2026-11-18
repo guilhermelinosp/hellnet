@@ -307,8 +307,8 @@ velero: velero-repo-secret  ## Velero 12.2.3 (ns velero): backup do cluster para
 	@kubectl create namespace velero --dry-run=client -o yaml | kubectl apply -f -
 	@# Talos aplica PodSecurity baseline: o node-agent (hostPath) precisa de privileged
 	@kubectl label ns velero pod-security.kubernetes.io/enforce=privileged --overwrite
-	@kubectl -n velero get secret velero-credentials >/dev/null || { echo "[!] falta o Secret velero-credentials no ns velero (ver security/velero-values.yaml)"; exit 1; }
-	@helm upgrade --install velero vmware-tanzu/velero --version 12.2.3 -n velero -f security/velero-values.yaml --wait --timeout 5m
+	@kubectl -n velero get secret velero-credentials >/dev/null || { echo "[!] falta o Secret velero-credentials no ns velero (ver velero/values.yaml)"; exit 1; }
+	@helm upgrade --install velero vmware-tanzu/velero --version 12.2.3 -n velero -f velero/values.yaml --wait --timeout 5m
 	@kubectl -n velero get deploy
 
 security: kyverno tetragon trivy velero  ## Kyverno + Tetragon + Trivy Operator + Velero

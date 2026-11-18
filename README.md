@@ -13,7 +13,7 @@ descartáveis são aceitáveis. Os dados que importam estão em backup (Velero p
 | Gateway API | CRDs e gateway `hellnet` em `kube-system` | `gateway.yml`, `make gateway` |
 | Longhorn (storage replicado) | 1.12.2, 1 réplica, padrão | `longhorn/values.yaml`, `make longhorn` |
 | Storage dinâmico | **Longhorn** (`longhorn`, padrão e único provisionador) | `make longhorn` |
-| Velero | chart 12.2.3 (app 1.18.2), repositório Kopia no R2 | `security/velero-values.yaml`, `make velero` |
+| Velero | chart 12.2.3 (app 1.18.2), repositório Kopia no R2 | `velero/values.yaml`, `make velero` |
 | Kubescape | operador 1.42.0, storage em Longhorn | `security/kubescape-values.yaml`, `make kubescape` |
 | Kyverno | chart 3.9.2 (app v1.19.2) | `security/kyverno-values.yaml`, `make kyverno` |
 | Tetragon | 1.8.0 | `security/tetragon-values.yaml`, `make tetragon` |
