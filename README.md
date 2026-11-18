@@ -10,7 +10,7 @@ descartáveis são aceitáveis. Os dados que importam estão em backup (Velero p
 | Talos Linux | v1.14.1 | `talos/README.md` (bootstrap) |
 | Kubernetes | v1.37.2 | `talos/README.md` (procedimento de upgrade) |
 | Cilium (CNI, kube-proxy replacement) | 1.19.5 | `helm/cilium-values.yaml` (valores Helm) + `make cilium` |
-| Gateway API | CRDs e gateway `hellnet` em `kube-system` | `gateway.yml`, `make gateway` |
+| Gateway API | CRDs e gateway `hellnet` em `kube-system` | `kube-system/gateway.yml` + `cluster-gateway.yml`, `make gateway` |
 | Longhorn (storage replicado) | 1.12.2, 1 réplica, padrão | `helm/longhorn-values.yaml`, `make longhorn` |
 | Storage dinâmico | **Longhorn** (`longhorn`, padrão e único provisionador) | `make longhorn` |
 | Velero | chart 12.2.3 (app 1.18.2), repositório Kopia no R2 | `helm/velero-values.yaml`, `make velero` |

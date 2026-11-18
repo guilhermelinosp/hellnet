@@ -19,7 +19,7 @@ export TALOSCONFIG := $(HOME)/.talos/talosconfig
 
 NODE           := 192.168.1.2
 CILIUM_VALUES  := helm/cilium-values.yaml
-GATEWAY_FILE   := gateway.yml
+GATEWAY_FILE   := kube-system/gateway.yml
 GATEWAY_API    := https://github.com/kubernetes-sigs/gateway-api/releases/download/v1.6.3
 ARGOCD_VERSION ?= stable
 HELLNET_APP_KEY ?= $(HOME)/Downloads/hellnet-actions.2026-09-13.private-key.pem
@@ -153,7 +153,7 @@ dev-tls:  ## TLS self-signed temporario ate o cert-manager emitir o certificado 
 
 gateway:  ## aplica LB-IPAM/L2 da Gateway, a GatewayClass config, a Gateway e as rotas (HTTP/HTTPS e TCPRoute)
 	@echo "[*] $(GATEWAY_FILE) (LB-IPAM, L2, GatewayClassConfig, TLS, Gateway, rotas)"
-	@kubectl apply -f $(GATEWAY_FILE)
+	@kubectl apply -f cluster-gateway.yml -f $(GATEWAY_FILE)
 	@kubectl patch gatewayclass cilium --type=merge -p '{"spec":{"parametersRef":{"group":"cilium.io","kind":"CiliumGatewayClassConfig","name":"hellnet","namespace":"kube-system"}}}'
 
 cloudflared:  ## tunel Cloudflare (precisa do secret: cloudflared/set-token.sh)
@@ -332,7 +332,7 @@ longhorn:  ## Longhorn 1.12.2 (ns longhorn-system): storage replicado no no; Sto
 	@helm repo add longhorn https://charts.longhorn.io >/dev/null 2>&1; helm repo update longhorn >/dev/null
 	@kubectl create namespace longhorn-system --dry-run=client -o yaml | kubectl apply -f -
 	@kubectl label ns longhorn-system pod-security.kubernetes.io/enforce=privileged --overwrite
-	@kubectl apply -f longhorn/snapshot-crds/
+	@kubectl apply -f longhorn/snapshot-crds/ -f kube-system/rbac-snapshot-controller.yaml -f kube-system/setup-snapshot-controller.yaml
 	@helm upgrade --install longhorn longhorn/longhorn --version 1.12.2 -n longhorn-system -f helm/longhorn-values.yaml --wait --timeout 15m
 	@kubectl apply -f longhorn/volumesnapshotclass.yaml -f longhorn/recurringjob.yaml
 	@kubectl patch sc longhorn -p '{"metadata":{"annotations":{"storageclass.kubernetes.io/is-default-class":"true"}}}' >/dev/null
