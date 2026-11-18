@@ -100,7 +100,7 @@ spec:
       allowedRoutes:
         namespaces:
           from: All
-    - name: minio-s3
+    - name: minio
       protocol: TCP
       port: 9000
       allowedRoutes:
