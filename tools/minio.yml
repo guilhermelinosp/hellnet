@@ -1,4 +1,4 @@
-# Argo CD Application: MinIO (SILO, fork pgsty) - ns minio. So o chart Helm; as rotas e o StatefulSet ficam no app tools (pasta tools/).
+# Argo CD Application: MinIO (SILO, fork pgsty) - ns minio. Gerenciada pelo app tools (aparece aninhada no Argo).
 # Fonte 1: chart helm/silo do repo pgsty/silo na tag fixada. Fonte 2: values deste repo (tools/helm/minio-values.yaml).
 apiVersion: argoproj.io/v1alpha1
 kind: Application
