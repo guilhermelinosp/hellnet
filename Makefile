@@ -127,7 +127,7 @@ metrics:  ## metrics-server v0.9.0 (kubectl top); argumentos do Talos aplicados 
 
 kube-state-metrics:  ## kube-state-metrics (metrics de cluster p/ Prometheus)
 	@echo "[*] kube-state-metrics"
-	@kubectl apply -k https://github.com/kubernetes/kube-state-metrics.git//examples/standard?ref=main
+	@kubectl apply -f kube-system/kube-state-metrics.yml
 	@kubectl wait --for=condition=Available deployment/kube-state-metrics -n kube-system --timeout=120s
 
 cloudflare:  ## secret Cloudflare (precisa CF_API_TOKEN com Zone:Read + DNS:Edit)
