@@ -157,7 +157,7 @@ cloudflared:  ## tunel Cloudflare (precisa do secret: cloudflared/set-token.sh)
 
 CNPG_VERSION ?= 1.30.1
 cnpg:  ## operador CloudNativePG (ns tools, junto dos clusters Postgres em tools/postgres.yml)
-	@curl -fsSL https://github.com/cloudnative-pg/cloudnative-pg/releases/download/v$(CNPG_VERSION)/cnpg-$(CNPG_VERSION).yaml | sed 's/cnpg-system/tools/g' | kubectl apply --server-side --force-conflicts -f - >/dev/null
+	@kubectl apply --server-side --force-conflicts -f tools/operators/cnpg-operator.yml
 	@kubectl -n tools rollout status deployment/cnpg-controller-manager --timeout=180s
 
 BARMAN_PLUGIN_VERSION ?= 0.15.1
