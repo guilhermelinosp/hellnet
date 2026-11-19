@@ -83,3 +83,19 @@ spec:
     - backendRefs:
         - name: postgres-lh-rw
           port: 5432
+---
+# --- Leitura (replica): TCP passthrough na porta 5433 do Gateway hellnet -> postgres-lh-ro (instancia replica) ---
+apiVersion: gateway.networking.k8s.io/v1
+kind: TCPRoute
+metadata:
+  name: postgres-read
+  namespace: tools
+spec:
+  parentRefs:
+    - name: hellnet
+      namespace: kube-system
+      sectionName: postgres-read
+  rules:
+    - backendRefs:
+        - name: postgres-lh-ro
+          port: 5432
