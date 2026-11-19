@@ -15,7 +15,7 @@ items:
     name: postgres-lh
     namespace: tools
   spec:
-    instances: 1
+    instances: 2
     imageName: ghcr.io/cloudnative-pg/postgresql:18
     enableSuperuserAccess: true
     # Role/banco da plataforma de estudos Hellnet (senha no Secret hellnet-db, criado por `make hellnet-db-secret`)
