@@ -84,7 +84,6 @@ observability-dashboards:  ## namespace privileged (Talos PodSecurity) e ConfigM
 	@kubectl create configmap grafana-dashboards -n observability \
 		--from-file=node-exporter-full.json=observability/dashboards/node-exporter-full.json \
 		--from-file=cloudnativepg.json=observability/dashboards/cloudnativepg.json \
-		--from-file=redis-overview.json=observability/dashboards/redis-overview.json \
 		--from-file=claude-code-metrics.json=observability/dashboards/claude-code-metrics.json \
 		--dry-run=client -o yaml | kubectl apply --server-side --force-conflicts -f -
 	@kubectl rollout restart deployment/grafana -n observability

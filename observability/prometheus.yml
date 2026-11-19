@@ -57,10 +57,6 @@ data:
         static_configs:
           - targets:
               - redpanda.tools.svc:9644
-      - job_name: redis
-        static_configs:
-          - targets:
-              - redis.tools.svc:9121
       - job_name: node
         static_configs:
           - targets:
