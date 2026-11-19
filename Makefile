@@ -84,7 +84,6 @@ observability-dashboards:  ## namespace privileged (Talos PodSecurity) e ConfigM
 	@kubectl create configmap grafana-dashboards -n observability \
 		--from-file=node-exporter-full.json=observability/dashboards/node-exporter-full.json \
 		--from-file=cloudnativepg.json=observability/dashboards/cloudnativepg.json \
-		--from-file=redpanda.json=observability/dashboards/redpanda.json \
 		--from-file=redis-overview.json=observability/dashboards/redis-overview.json \
 		--from-file=claude-code-metrics.json=observability/dashboards/claude-code-metrics.json \
 		--dry-run=client -o yaml | kubectl apply --server-side --force-conflicts -f -
@@ -325,3 +324,10 @@ longhorn:  ## Longhorn 1.12.2 (ns longhorn-system): storage replicado no no; Sto
 	@kubectl -n longhorn-system get pods
 
 .PHONY: longhorn
+
+argo-events:  ## Argo Events 1.9.11 (chart argo-events 2.4.28, ns argo-events): controller + EventBus NATS padrao
+	@helm repo add argo https://argoproj.github.io/argo-helm >/dev/null 2>&1; helm repo update argo >/dev/null
+	@helm upgrade --install argo-events argo/argo-events --version 2.4.28 -n argo-events --create-namespace --wait --timeout 5m
+	@kubectl apply -f argo-events/eventbus.yml
+	@kubectl -n argo-events get deploy
+.PHONY: argo-events
