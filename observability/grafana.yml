@@ -54,7 +54,7 @@ data:
       - name: cluster-dashboards
         folder: Cluster
         type: file
-        disableDeletion: true
+        disableDeletion: false
         editable: false
         options:
           path: /var/lib/grafana/dashboards
