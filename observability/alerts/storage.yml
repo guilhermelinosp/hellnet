@@ -26,3 +26,9 @@ data:
             for: 5m
             labels:
               severity: critical
+          # PVC parado em Pending (kube-state-metrics: phase por PVC, valor 1 na fase atual)
+          - alert: PVCPending
+            expr: kube_persistentvolumeclaim_status_phase{phase="Pending"} == 1
+            for: 10m
+            labels:
+              severity: warning
