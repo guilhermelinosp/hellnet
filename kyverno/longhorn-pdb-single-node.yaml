@@ -1,0 +1,27 @@
+# Cluster de no unico: os PDBs do Longhorn (csi-attacher, csi-provisioner, instance-manager)
+# nascem com minAvailable=1, o que trava o drain do Talos. Esta politica reescreve
+# minAvailable para 0 em admissao (create/update), inclusive nas reconciliacoes do Longhorn.
+apiVersion: kyverno.io/v1
+kind: ClusterPolicy
+metadata:
+  name: longhorn-pdb-single-node
+  annotations:
+    policies.kyverno.io/title: Longhorn PDB single-node
+    policies.kyverno.io/description: >-
+      Zera minAvailable dos PodDisruptionBudgets do namespace longhorn-system para o drain
+      de um no unico nao travar.
+spec:
+  background: false
+  rules:
+    - name: zero-min-available
+      match:
+        any:
+          - resources:
+              kinds:
+                - PodDisruptionBudget
+              namespaces:
+                - longhorn-system
+      mutate:
+        patchStrategicMerge:
+          spec:
+            minAvailable: 0

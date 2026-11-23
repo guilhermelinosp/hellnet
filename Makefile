@@ -25,7 +25,7 @@ HELLNET_APP_KEY ?= $(HOME)/Downloads/hellnet-actions.2026-09-13.private-key.pem
 CF_API_TOKEN   ?=
 
 .PHONY: help up net crd cilium certmgr metrics kube-state-metrics addons tools observability argocd \
-        cloudflare dev-tls gateway cloudflared cnpg postgres-secret rabbitmq-init argocd-notifications dns forward forward-stop tailscale keda vpa autoscaling smtp verify backup
+        cloudflare dev-tls gateway cloudflared cnpg postgres-secret rabbitmq-init argocd-notifications dns forward forward-stop tailscale keda vpa autoscaling smtp verify backup talos-upgrade talos-restore-pdb
 
 help:  ## lista os comandos
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | \
@@ -329,3 +329,28 @@ argo-events:  ## Argo Events 1.9.11 (chart argo-events 2.4.28, ns argo-events): 
 	@kubectl apply -f argo-events/eventbus.yml
 	@kubectl -n argo-events get deploy
 .PHONY: argo-events
+
+# Upgrade do Talos em no unico (single-node, bare metal). O drain respeita PDBs; sem
+# afrouxa-los o drain trava. Sequencia: liga janela de manutencao do CNPG e desliga o PDB
+# do Postgres, afrouxa os PDBs do Longhorn, faz o upgrade com --preserve, libera o no e
+# restaura tudo (mesmo se o upgrade falhar).
+TALOS_IMAGE ?= factory.talos.dev/metal-installer/613e1592b2da41ae5e265e8789429f22e121aab91cb4deb6bc3c0b6262961245:v1.14.1
+NODE_NAME   ?= talos-rrj-bis
+
+talos-upgrade:  ## upgrade do Talos no no unico (TALOS_IMAGE); relaxa PDBs, faz upgrade --preserve, libera o no e restaura PDBs
+	@echo "[*] relaxando PDBs (single-node)"
+	@kubectl -n tools patch cluster postgres-lh --type merge -p '{"spec":{"enablePDB":false,"nodeMaintenanceWindow":{"inProgress":true,"reusePVC":true}}}' >/dev/null
+	@kubectl -n longhorn-system get pdb -o name | xargs -r -I{} kubectl -n longhorn-system patch {} --type merge -p '{"spec":{"minAvailable":0}}' >/dev/null
+	@echo "[*] upgrade Talos -> $(TALOS_IMAGE) (--preserve)"
+	-@talosctl -n $(NODE) upgrade --image $(TALOS_IMAGE) --preserve
+	@echo "[*] aguardando o no voltar"
+	@kubectl wait --for=condition=Ready node/$(NODE_NAME) --timeout=900s || true
+	@kubectl uncordon $(NODE_NAME) >/dev/null 2>&1 || true
+	@$(MAKE) talos-restore-pdb
+	@talosctl -n $(NODE) version | grep Tag | tail -1
+	@talosctl -n $(NODE) get extensions | grep -i schematic
+
+talos-restore-pdb:  ## restaura PDBs e janela de manutencao do CNPG (enablePDB=true, minAvailable=1)
+	@kubectl -n longhorn-system get pdb -o name | xargs -r -I{} kubectl -n longhorn-system patch {} --type merge -p '{"spec":{"minAvailable":1}}' >/dev/null
+	@kubectl -n tools patch cluster postgres-lh --type merge -p '{"spec":{"enablePDB":true,"nodeMaintenanceWindow":{"inProgress":false,"reusePVC":true}}}' >/dev/null
+	@echo "[ok] PDBs restaurados"

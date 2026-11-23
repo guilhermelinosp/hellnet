@@ -1,0 +1,11 @@
+# EventBus padrao (NATS nativo) do Argo Events, namespace argo-events. Sensors e EventSources usam este barramento.
+apiVersion: argoproj.io/v1alpha1
+kind: EventBus
+metadata:
+  name: default
+  namespace: argo-events
+spec:
+  nats:
+    native:
+      replicas: 3
+      auth: none
