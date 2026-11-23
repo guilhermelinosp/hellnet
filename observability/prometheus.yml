@@ -170,6 +170,68 @@ data:
             for: 5m
             labels:
               severity: warning
+  longhorn.rules.yml: |
+    groups:
+      - name: longhorn
+        rules:
+          # longhorn_volume_robustness: 0=unknown (volume detached, nao alerta), 1=healthy, 2=degraded, 3=faulted
+          - alert: LonghornVolumeDegraded
+            expr: longhorn_volume_robustness == 2
+            for: 5m
+            labels:
+              severity: warning
+          - alert: LonghornVolumeFaulted
+            expr: longhorn_volume_robustness == 3
+            for: 1m
+            labels:
+              severity: critical
+          # Espaco livre do disco do Longhorn (capacidade total menos uso), abaixo de 10%
+          - alert: LonghornDiskSpaceCritical
+            expr: (longhorn_disk_capacity_bytes - longhorn_disk_usage_bytes) / longhorn_disk_capacity_bytes * 100 < 10
+            for: 10m
+            labels:
+              severity: critical
+  apiserver.rules.yml: |
+    groups:
+      - name: apiserver
+        rules:
+          - alert: APIServerDown
+            expr: up{job="kubernetes-apiserver"} == 0
+            for: 2m
+            labels:
+              severity: critical
+          # Taxa de respostas 5xx acima de 5% das requisicoes
+          - alert: APIServerHighErrorRate
+            expr: sum(rate(apiserver_request_total{code=~"5.."}[5m])) / sum(rate(apiserver_request_total[5m])) > 0.05
+            for: 10m
+            labels:
+              severity: warning
+          # p99 de latencia acima de 1s, excluindo streams (WATCH, CONNECT e subrecursos de log/exec/proxy)
+          - alert: APIServerHighLatency
+            expr: histogram_quantile(0.99, sum by (le) (rate(apiserver_request_duration_seconds_bucket{verb!~"WATCH|CONNECT",subresource!~"log|exec|portforward|proxy"}[5m]))) > 1
+            for: 10m
+            labels:
+              severity: warning
+  storage.rules.yml: |
+    groups:
+      - name: storage
+        rules:
+          # kubelet_volume_stats_* por PVC (kubernetes-kubelet)
+          - alert: PVCUsageHigh
+            expr: kubelet_volume_stats_used_bytes / kubelet_volume_stats_capacity_bytes * 100 > 80
+            for: 10m
+            labels:
+              severity: warning
+          - alert: PVCUsageCritical
+            expr: kubelet_volume_stats_used_bytes / kubelet_volume_stats_capacity_bytes * 100 > 90
+            for: 5m
+            labels:
+              severity: critical
+          - alert: PVCNoAvailableSpace
+            expr: kubelet_volume_stats_available_bytes == 0
+            for: 5m
+            labels:
+              severity: critical
 ---
 apiVersion: v1
 kind: ServiceAccount
