@@ -167,6 +167,10 @@ kind: Service
 metadata:
   name: redpanda
   namespace: tools
+  annotations:
+    prometheus.io/scrape: "true"
+    prometheus.io/port: "9644"
+    prometheus.io/path: "/public_metrics"
 spec:
   selector:
     app: redpanda

@@ -170,6 +170,10 @@ metadata:
     app.kubernetes.io/version: 2.20.0
   name: kube-state-metrics
   namespace: kube-system
+  annotations:
+    prometheus.io/scrape: "true"
+    prometheus.io/port: "8080"
+    prometheus.io/path: "/metrics"
 spec:
   clusterIP: None
   ports:
