@@ -33,25 +33,6 @@ data:
         static_configs:
           - targets:
               - localhost:9090
-      # CloudNativePG: descobre o pod do cluster (metricas em 9187) e adiciona namespace/pod/cluster, exigidos pelo dashboard
-      - job_name: postgres
-        kubernetes_sd_configs:
-          - role: pod
-            namespaces:
-              names: [tools]
-        relabel_configs:
-          - source_labels: [__meta_kubernetes_pod_label_cnpg_io_cluster]
-            regex: .+
-            action: keep
-          - source_labels: [__meta_kubernetes_pod_container_port_number]
-            regex: "9187"
-            action: keep
-          - source_labels: [__meta_kubernetes_namespace]
-            target_label: namespace
-          - source_labels: [__meta_kubernetes_pod_name]
-            target_label: pod
-          - source_labels: [__meta_kubernetes_pod_label_cnpg_io_cluster]
-            target_label: cluster
       - job_name: redpanda
         metrics_path: /public_metrics
         static_configs:
