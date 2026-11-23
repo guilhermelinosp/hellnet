@@ -18,7 +18,7 @@ data:
       scrape_interval: 30s
       evaluation_interval: 30s
     rule_files:
-      - /etc/prometheus/rules.yml
+      - /etc/prometheus/*.rules.yml
     alerting:
       alertmanagers:
         - static_configs:
@@ -114,7 +114,7 @@ data:
             target_label: service
           - action: labelmap
             regex: __meta_kubernetes_service_label_(.+)
-  rules.yml: |
+  kubernetes.rules.yml: |
     groups:
       - name: kubernetes
         rules:
@@ -133,6 +133,39 @@ data:
             for: 5m
             labels:
               severity: critical
+          - alert: PodOOMKilled
+            expr: kube_pod_container_status_last_terminated_reason{reason="OOMKilled"} == 1
+            for: 0m
+            labels:
+              severity: warning
+  nodes.rules.yml: |
+    groups:
+      - name: nodes
+        rules:
+          - alert: NodeCPUHigh
+            expr: 100 - (avg by (instance) (rate(node_cpu_seconds_total{mode="idle"}[5m])) * 100) > 90
+            for: 15m
+            labels:
+              severity: warning
+          - alert: NodeMemoryHigh
+            expr: (1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes) * 100 > 90
+            for: 15m
+            labels:
+              severity: warning
+          - alert: NodeFilesystemLow
+            expr: (node_filesystem_avail_bytes{fstype!~"tmpfs|overlay|squashfs|autofs|nsfs"} / node_filesystem_size_bytes{fstype!~"tmpfs|overlay|squashfs|autofs|nsfs"}) * 100 < 10
+            for: 15m
+            labels:
+              severity: critical
+  prometheus.rules.yml: |
+    groups:
+      - name: prometheus
+        rules:
+          - alert: TargetDown
+            expr: up == 0
+            for: 5m
+            labels:
+              severity: warning
 ---
 apiVersion: v1
 kind: ServiceAccount
