@@ -20,6 +20,25 @@ data:
             - targets:
                 - alertmanager:9093
     scrape_configs:
+      # API Server: excecao tecnica (HTTPS, token e CA do ServiceAccount). Descobre o endpoint
+      # 'kubernetes' do namespace default por EndpointSlice, mantendo somente a porta https.
+      - job_name: kubernetes-apiserver
+        scheme: https
+        tls_config:
+          ca_file: /var/run/secrets/kubernetes.io/serviceaccount/ca.crt
+        authorization:
+          credentials_file: /var/run/secrets/kubernetes.io/serviceaccount/token
+        kubernetes_sd_configs:
+          - role: endpointslice
+            namespaces:
+              names: [default]
+        relabel_configs:
+          - source_labels: [__meta_kubernetes_service_name]
+            action: keep
+            regex: kubernetes
+          - source_labels: [__meta_kubernetes_endpointslice_port_name]
+            action: keep
+            regex: https
       - job_name: kubernetes-cadvisor
         # CPU throttling (container_cpu_cfs_throttled_*), memoria e rede por container, via API server (nodes/proxy)
         scheme: https
@@ -152,6 +171,9 @@ rules:
   - apiGroups: ["discovery.k8s.io"]
     resources: ["endpointslices"]
     verbs: ["get", "list", "watch"]
+  # Metricas do API Server (job kubernetes-apiserver): somente leitura de /metrics.
+  - nonResourceURLs: ["/metrics"]
+    verbs: ["get"]
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRoleBinding
