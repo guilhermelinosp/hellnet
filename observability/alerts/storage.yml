@@ -1,0 +1,28 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: prometheus-rules-storage
+  namespace: observability
+  labels:
+    app: prometheus
+data:
+  storage.rules.yml: |
+    groups:
+      - name: storage
+        rules:
+          # kubelet_volume_stats_* por PVC (kubernetes-kubelet)
+          - alert: PVCUsageHigh
+            expr: kubelet_volume_stats_used_bytes / kubelet_volume_stats_capacity_bytes * 100 > 80
+            for: 10m
+            labels:
+              severity: warning
+          - alert: PVCUsageCritical
+            expr: kubelet_volume_stats_used_bytes / kubelet_volume_stats_capacity_bytes * 100 > 90
+            for: 5m
+            labels:
+              severity: critical
+          - alert: PVCNoAvailableSpace
+            expr: kubelet_volume_stats_available_bytes == 0
+            for: 5m
+            labels:
+              severity: critical

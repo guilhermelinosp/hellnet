@@ -1,0 +1,29 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: prometheus-rules-longhorn
+  namespace: observability
+  labels:
+    app: prometheus
+data:
+  longhorn.rules.yml: |
+    groups:
+      - name: longhorn
+        rules:
+          # longhorn_volume_robustness: 0=unknown (volume detached, nao alerta), 1=healthy, 2=degraded, 3=faulted
+          - alert: LonghornVolumeDegraded
+            expr: longhorn_volume_robustness == 2
+            for: 5m
+            labels:
+              severity: warning
+          - alert: LonghornVolumeFaulted
+            expr: longhorn_volume_robustness == 3
+            for: 1m
+            labels:
+              severity: critical
+          # Espaco livre do disco do Longhorn (capacidade total menos uso), abaixo de 10%
+          - alert: LonghornDiskSpaceCritical
+            expr: (longhorn_disk_capacity_bytes - longhorn_disk_usage_bytes) / longhorn_disk_capacity_bytes * 100 < 10
+            for: 10m
+            labels:
+              severity: critical

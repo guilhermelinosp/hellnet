@@ -1,0 +1,17 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: prometheus-rules-prometheus
+  namespace: observability
+  labels:
+    app: prometheus
+data:
+  prometheus.rules.yml: |
+    groups:
+      - name: prometheus
+        rules:
+          - alert: TargetDown
+            expr: up == 0
+            for: 5m
+            labels:
+              severity: warning

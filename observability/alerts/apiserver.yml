@@ -1,0 +1,29 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: prometheus-rules-apiserver
+  namespace: observability
+  labels:
+    app: prometheus
+data:
+  apiserver.rules.yml: |
+    groups:
+      - name: apiserver
+        rules:
+          - alert: APIServerDown
+            expr: up{job="kubernetes-apiserver"} == 0
+            for: 2m
+            labels:
+              severity: critical
+          # Taxa de respostas 5xx acima de 5% das requisicoes
+          - alert: APIServerHighErrorRate
+            expr: sum(rate(apiserver_request_total{code=~"5.."}[5m])) / sum(rate(apiserver_request_total[5m])) > 0.05
+            for: 10m
+            labels:
+              severity: warning
+          # p99 de latencia acima de 1s, excluindo streams (WATCH, CONNECT e subrecursos de log/exec/proxy)
+          - alert: APIServerHighLatency
+            expr: histogram_quantile(0.99, sum by (le) (rate(apiserver_request_duration_seconds_bucket{verb!~"WATCH|CONNECT",subresource!~"log|exec|portforward|proxy"}[5m]))) > 1
+            for: 10m
+            labels:
+              severity: warning

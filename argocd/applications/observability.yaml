@@ -10,6 +10,9 @@ spec:
     repoURL: git@github.com:guilhermelinosp/hellnet.git
     targetRevision: main
     path: observability
+    directory:
+      recurse: true
+      include: '{*.yml,alerts/*.yml}'
   destination:
     server: https://kubernetes.default.svc
     namespace: observability

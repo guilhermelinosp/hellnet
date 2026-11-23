@@ -1,0 +1,27 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: prometheus-rules-nodes
+  namespace: observability
+  labels:
+    app: prometheus
+data:
+  nodes.rules.yml: |
+    groups:
+      - name: nodes
+        rules:
+          - alert: NodeCPUHigh
+            expr: 100 - (avg by (instance) (rate(node_cpu_seconds_total{mode="idle"}[5m])) * 100) > 90
+            for: 15m
+            labels:
+              severity: warning
+          - alert: NodeMemoryHigh
+            expr: (1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes) * 100 > 90
+            for: 15m
+            labels:
+              severity: warning
+          - alert: NodeFilesystemLow
+            expr: (node_filesystem_avail_bytes{fstype!~"tmpfs|overlay|squashfs|autofs|nsfs"} / node_filesystem_size_bytes{fstype!~"tmpfs|overlay|squashfs|autofs|nsfs"}) * 100 < 10
+            for: 15m
+            labels:
+              severity: critical
