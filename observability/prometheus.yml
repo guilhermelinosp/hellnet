@@ -59,10 +59,10 @@ data:
           - source_labels: [__meta_kubernetes_pod_label_app]
             target_label: service
           - action: labelmap
-            regex: __meta_kubernetes_pod_label_(.+)
+            regex: __meta_kubernetes_pod_label_(app|app_kubernetes_io_name|app_kubernetes_io_component)
       - job_name: kubernetes-services
         kubernetes_sd_configs:
-          - role: endpoints
+          - role: endpointslice
         relabel_configs:
           - source_labels: [__meta_kubernetes_service_annotation_prometheus_io_scrape]
             action: keep
@@ -81,7 +81,7 @@ data:
           - source_labels: [__meta_kubernetes_service_name]
             target_label: service
           - action: labelmap
-            regex: __meta_kubernetes_service_label_(.+)
+            regex: __meta_kubernetes_service_label_(app|app_kubernetes_io_name|app_kubernetes_io_component)
   kubernetes.rules.yml: |
     groups:
       - name: kubernetes
@@ -147,7 +147,7 @@ metadata:
   name: prometheus-observability
 rules:
   - apiGroups: [""]
-    resources: ["nodes", "nodes/proxy", "services", "endpoints", "pods"]
+    resources: ["nodes", "nodes/proxy", "services", "pods"]
     verbs: ["get", "list", "watch"]
   - apiGroups: ["discovery.k8s.io"]
     resources: ["endpointslices"]
