@@ -101,3 +101,17 @@ Critérios de aceite:
 
 Para reiniciar após qualquer mudança no ConfigMap (o Prometheus não recarrega sozinho):
 `kubectl -n observability rollout restart deploy/prometheus`.
+
+## Testes de regras
+
+`observability/tests/alerts_test.yml` testa a lógica dos alertas com séries sintéticas, sem alterar o cluster.
+Como o pod do Prometheus já tem o `promtool`, rode:
+
+```sh
+P=$(kubectl -n observability get pod -l app=prometheus -o name | cut -d/ -f2)
+kubectl -n observability cp observability/tests/alerts_test.yml $P:/tmp/alerts_test.yml
+kubectl -n observability exec $P -- promtool test rules /tmp/alerts_test.yml
+kubectl -n observability exec $P -- rm -f /tmp/alerts_test.yml
+```
+
+Resultado esperado: `SUCCESS`. Esse teste valida a regra, não a métrica real de um volume degradado.

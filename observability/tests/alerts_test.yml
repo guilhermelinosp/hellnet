@@ -1,0 +1,36 @@
+# Testes unitarios das regras (promtool test rules). Nao e sincronizado pelo Argo (fora de alerts/).
+# Executar: ver observability/README.md, secao "Testes de regras".
+rule_files:
+  - /etc/prometheus-rules/longhorn.rules.yml
+  - /etc/prometheus-rules/storage.rules.yml
+evaluation_interval: 1m
+tests:
+  - interval: 1m
+    input_series:
+      - series: 'longhorn_volume_robustness{volume="v1"}'
+        values: '1x20 2x40'
+      - series: 'longhorn_volume_robustness{volume="v2"}'
+        values: '1x20 3x40'
+      - series: 'kube_persistentvolumeclaim_status_phase{namespace="t",persistentvolumeclaim="p1",phase="Pending"}'
+        values: '1x60'
+      - series: 'kubelet_volume_stats_used_bytes{namespace="t",persistentvolumeclaim="p2"}'
+        values: '95x60'
+      - series: 'kubelet_volume_stats_capacity_bytes{namespace="t",persistentvolumeclaim="p2"}'
+        values: '100x60'
+    alert_rule_test:
+      - eval_time: 35m
+        alertname: LonghornVolumeDegraded
+        exp_alerts:
+          - exp_labels: {severity: warning, volume: v1}
+      - eval_time: 35m
+        alertname: LonghornVolumeFaulted
+        exp_alerts:
+          - exp_labels: {severity: critical, volume: v2}
+      - eval_time: 35m
+        alertname: PVCPending
+        exp_alerts:
+          - exp_labels: {severity: warning, namespace: t, persistentvolumeclaim: p1, phase: Pending}
+      - eval_time: 35m
+        alertname: PVCUsageCritical
+        exp_alerts:
+          - exp_labels: {severity: critical, namespace: t, persistentvolumeclaim: p2}
