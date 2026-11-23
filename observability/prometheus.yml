@@ -13,7 +13,7 @@ data:
       scrape_interval: 30s
       evaluation_interval: 30s
     rule_files:
-      - /etc/prometheus/*.rules.yml
+      - /etc/prometheus-rules/*.rules.yml
     alerting:
       alertmanagers:
         - static_configs:
@@ -118,120 +118,6 @@ data:
             target_label: service
           - action: labelmap
             regex: __meta_kubernetes_service_label_(app|app_kubernetes_io_name|app_kubernetes_io_component)
-  kubernetes.rules.yml: |
-    groups:
-      - name: kubernetes
-        rules:
-          - alert: PodCrashLooping
-            expr: increase(kube_pod_container_status_restarts_total[15m]) > 3
-            for: 5m
-            labels:
-              severity: critical
-          - alert: PodNotReady
-            expr: kube_pod_status_ready{condition="false"} == 1 unless on(namespace, pod) kube_pod_status_phase{phase="Succeeded"} == 1   # pods de Job concluidos nao contam
-            for: 10m
-            labels:
-              severity: warning
-          - alert: DeploymentReplicasDown
-            expr: kube_deployment_status_replicas_unavailable > 0
-            for: 5m
-            labels:
-              severity: critical
-          - alert: PodOOMKilled
-            expr: kube_pod_container_status_last_terminated_reason{reason="OOMKilled"} == 1
-            for: 0m
-            labels:
-              severity: warning
-  nodes.rules.yml: |
-    groups:
-      - name: nodes
-        rules:
-          - alert: NodeCPUHigh
-            expr: 100 - (avg by (instance) (rate(node_cpu_seconds_total{mode="idle"}[5m])) * 100) > 90
-            for: 15m
-            labels:
-              severity: warning
-          - alert: NodeMemoryHigh
-            expr: (1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes) * 100 > 90
-            for: 15m
-            labels:
-              severity: warning
-          - alert: NodeFilesystemLow
-            expr: (node_filesystem_avail_bytes{fstype!~"tmpfs|overlay|squashfs|autofs|nsfs"} / node_filesystem_size_bytes{fstype!~"tmpfs|overlay|squashfs|autofs|nsfs"}) * 100 < 10
-            for: 15m
-            labels:
-              severity: critical
-  prometheus.rules.yml: |
-    groups:
-      - name: prometheus
-        rules:
-          - alert: TargetDown
-            expr: up == 0
-            for: 5m
-            labels:
-              severity: warning
-  longhorn.rules.yml: |
-    groups:
-      - name: longhorn
-        rules:
-          # longhorn_volume_robustness: 0=unknown (volume detached, nao alerta), 1=healthy, 2=degraded, 3=faulted
-          - alert: LonghornVolumeDegraded
-            expr: longhorn_volume_robustness == 2
-            for: 5m
-            labels:
-              severity: warning
-          - alert: LonghornVolumeFaulted
-            expr: longhorn_volume_robustness == 3
-            for: 1m
-            labels:
-              severity: critical
-          # Espaco livre do disco do Longhorn (capacidade total menos uso), abaixo de 10%
-          - alert: LonghornDiskSpaceCritical
-            expr: (longhorn_disk_capacity_bytes - longhorn_disk_usage_bytes) / longhorn_disk_capacity_bytes * 100 < 10
-            for: 10m
-            labels:
-              severity: critical
-  apiserver.rules.yml: |
-    groups:
-      - name: apiserver
-        rules:
-          - alert: APIServerDown
-            expr: up{job="kubernetes-apiserver"} == 0
-            for: 2m
-            labels:
-              severity: critical
-          # Taxa de respostas 5xx acima de 5% das requisicoes
-          - alert: APIServerHighErrorRate
-            expr: sum(rate(apiserver_request_total{code=~"5.."}[5m])) / sum(rate(apiserver_request_total[5m])) > 0.05
-            for: 10m
-            labels:
-              severity: warning
-          # p99 de latencia acima de 1s, excluindo streams (WATCH, CONNECT e subrecursos de log/exec/proxy)
-          - alert: APIServerHighLatency
-            expr: histogram_quantile(0.99, sum by (le) (rate(apiserver_request_duration_seconds_bucket{verb!~"WATCH|CONNECT",subresource!~"log|exec|portforward|proxy"}[5m]))) > 1
-            for: 10m
-            labels:
-              severity: warning
-  storage.rules.yml: |
-    groups:
-      - name: storage
-        rules:
-          # kubelet_volume_stats_* por PVC (kubernetes-kubelet)
-          - alert: PVCUsageHigh
-            expr: kubelet_volume_stats_used_bytes / kubelet_volume_stats_capacity_bytes * 100 > 80
-            for: 10m
-            labels:
-              severity: warning
-          - alert: PVCUsageCritical
-            expr: kubelet_volume_stats_used_bytes / kubelet_volume_stats_capacity_bytes * 100 > 90
-            for: 5m
-            labels:
-              severity: critical
-          - alert: PVCNoAvailableSpace
-            expr: kubelet_volume_stats_available_bytes == 0
-            for: 5m
-            labels:
-              severity: critical
 ---
 apiVersion: v1
 kind: ServiceAccount
@@ -315,12 +201,30 @@ spec:
           volumeMounts:
             - name: config
               mountPath: /etc/prometheus
+            - name: rules
+              mountPath: /etc/prometheus-rules
             - name: data
               mountPath: /prometheus
       volumes:
         - name: config
           configMap:
             name: prometheus
+        # Regras de alerta: um ConfigMap por dominio em observability/alerts/ (sincronizados pelo Argo)
+        - name: rules
+          projected:
+            sources:
+              - configMap:
+                  name: prometheus-rules-kubernetes
+              - configMap:
+                  name: prometheus-rules-nodes
+              - configMap:
+                  name: prometheus-rules-prometheus
+              - configMap:
+                  name: prometheus-rules-longhorn
+              - configMap:
+                  name: prometheus-rules-apiserver
+              - configMap:
+                  name: prometheus-rules-storage
         - name: data
           persistentVolumeClaim:
             claimName: prometheus-data-lh
