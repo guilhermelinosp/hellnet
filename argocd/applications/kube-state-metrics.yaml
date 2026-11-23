@@ -1,0 +1,23 @@
+# Argo CD Application: kube-state-metrics (Service com annotations de scrape do Prometheus).
+# Sincroniza somente kube-system/kube-state-metrics.yml; demais manifests de kube-system ficam fora.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: kube-state-metrics
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: git@github.com:guilhermelinosp/hellnet.git
+    targetRevision: main
+    path: kube-system
+    directory:
+      recurse: false
+      include: 'kube-state-metrics.yml'
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: kube-system
+  syncPolicy:
+    automated:
+      prune: false
+      selfHeal: true
