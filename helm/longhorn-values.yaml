@@ -20,3 +20,9 @@ csi:
   snapshotterReplicaCount: 1
 longhornUI:
   replicas: 1
+# Metricas para o Prometheus (descoberta por annotations no Service longhorn-backend, porta 9500, /metrics)
+longhornManager:
+  serviceAnnotations:
+    prometheus.io/scrape: "true"
+    prometheus.io/port: "9500"
+    prometheus.io/path: "/metrics"
