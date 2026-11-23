@@ -26,3 +26,13 @@ longhornManager:
     prometheus.io/scrape: "true"
     prometheus.io/port: "9500"
     prometheus.io/path: "/metrics"
+# Politica de rede: o chart cria NetworkPolicies no longhorn-manager (TCP/9500) que bloqueiam o
+# Prometheus. Liberamos somente o pod do Prometheus no namespace observability para o scrape.
+networkPolicies:
+  metricsScrapeSources:
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: observability
+      podSelector:
+        matchLabels:
+          app: prometheus
