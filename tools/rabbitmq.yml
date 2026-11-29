@@ -26,6 +26,9 @@ items:
     20-guest.conf: 'loopback_users = none
 
       '
+    10-auth-mechanisms.conf: |
+      auth_mechanisms.1 = PLAIN
+      auth_mechanisms.2 = AMQPLAIN
 - apiVersion: apps/v1
   kind: StatefulSet
   metadata:
@@ -88,6 +91,9 @@ items:
           - mountPath: /etc/rabbitmq/conf.d/20-guest.conf
             name: conf
             subPath: 20-guest.conf
+          - mountPath: /etc/rabbitmq/conf.d/10-auth-mechanisms.conf
+            name: conf
+            subPath: 10-auth-mechanisms.conf
           startupProbe:
             tcpSocket:
               port: amqp
