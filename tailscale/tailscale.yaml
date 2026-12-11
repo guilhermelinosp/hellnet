@@ -79,6 +79,7 @@ items:
                     secretKeyRef:
                       name: tailscale-auth
                       key: TS_AUTHKEY
+                      optional: true   # o segredo nao fica no cluster: o no sobe com a identidade ja salva em /tmp/tailscale
                 - name: TS_ENABLE_HEALTH_CHECK
                   value: "true"
                 - name: TS_LOCAL_ADDR_PORT
