@@ -67,7 +67,7 @@ items:
                 - name: TS_HOSTNAME
                   value: cluster-lan
                 - name: TS_ROUTES
-                  value: "192.168.1.2/32,192.168.1.254/32"
+                  value: "192.168.1.2/32,192.168.1.3/32,192.168.1.254/32"
                 - name: TS_KUBE_SECRET   # vazio: estado em disco, sem API do Kubernetes
                   value: ""
                 - name: HOME
@@ -79,13 +79,18 @@ items:
                     secretKeyRef:
                       name: tailscale-auth
                       key: TS_AUTHKEY
+                      optional: true   # o segredo nao fica no cluster: o no sobe com a identidade ja salva em /tmp/tailscale
                 - name: TS_ENABLE_HEALTH_CHECK
                   value: "true"
                 - name: TS_LOCAL_ADDR_PORT
                   value: 0.0.0.0:9002
+                - name: TS_SOCKS5_SERVER   # ponte para o Prometheus raspar os node_exporter da tailnet (limitada por CiliumNetworkPolicy)
+                  value: 0.0.0.0:1055
               ports:
                 - name: health
                   containerPort: 9002
+                - name: socks
+                  containerPort: 1055
               securityContext:
                 allowPrivilegeEscalation: false
                 readOnlyRootFilesystem: true
@@ -111,6 +116,17 @@ items:
               persistentVolumeClaim:
                 claimName: tailscale-state-lh
 
+  - apiVersion: v1
+    kind: Service
+    metadata:
+      name: tailscale-socks
+      namespace: tailscale
+    spec:
+      selector:
+        app: tailscale
+      ports:
+        - { name: socks, port: 1055, targetPort: socks }
+
   # Tudo negado por padrao; saida so para DNS, o no (host) e a borda Tailscale (DERP/STUN/WireGuard).
   - apiVersion: cilium.io/v2
     kind: CiliumNetworkPolicy
@@ -121,6 +137,22 @@ items:
       endpointSelector:
         matchLabels:
           app: tailscale
+      ingress:
+        # o proxy SOCKS5 (acesso a tailnet inteira) so atende o Prometheus
+        - fromEndpoints:
+            - matchLabels:
+                io.kubernetes.pod.namespace: observability
+                app: prometheus
+          toPorts:
+            - ports:
+                - { port: "1055", protocol: TCP }
+        # o resto continua como antes (probes de saude e WireGuard direto)
+        - fromEntities:
+            - all
+          toPorts:
+            - ports:
+                - { port: "9002", protocol: TCP }
+                - { port: "41641", protocol: UDP }
       egress:
         - toEndpoints:
             - matchLabels:

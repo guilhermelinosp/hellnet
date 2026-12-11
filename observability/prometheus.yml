@@ -118,6 +118,24 @@ data:
             target_label: service
           - action: labelmap
             regex: __meta_kubernetes_service_label_(app|app_kubernetes_io_name|app_kubernetes_io_component)
+      # Maquinas fora do cluster (node_exporter em cada uma), alcancadas pelo IP do Tailscale via proxy SOCKS5 do pod tailscale.
+      # instance = nome da maquina. O Mac so e raspado com o Tailscale ligado.
+      - job_name: oracle-vms
+        proxy_url: socks5://tailscale-socks.tailscale.svc.cluster.local:1055
+        static_configs:
+          - targets: ["100.77.208.104:9100"]
+            labels: { instance: arm-1 }
+          - targets: ["100.121.155.124:9100"]
+            labels: { instance: arm-2 }
+          - targets: ["100.68.9.82:9100"]
+            labels: { instance: amd-1 }
+          - targets: ["100.83.174.74:9100"]
+            labels: { instance: amd-2 }
+      - job_name: mac
+        proxy_url: socks5://tailscale-socks.tailscale.svc.cluster.local:1055
+        static_configs:
+          - targets: ["100.69.149.59:9100"]
+            labels: { instance: macbook }
 ---
 apiVersion: v1
 kind: ServiceAccount
