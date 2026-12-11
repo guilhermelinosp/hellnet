@@ -141,6 +141,12 @@ data:
         relabel_configs:
           - target_label: job
             replacement: tailscale
+        # o no do cluster aparece com o nome da rede (hellnet), nao com o hostname gerado pelo Talos (talos-rrj-bis)
+        metric_relabel_configs:
+          - source_labels: [nodename]
+            regex: talos-rrj-bis
+            target_label: nodename
+            replacement: hellnet
 ---
 apiVersion: v1
 kind: ServiceAccount

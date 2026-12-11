@@ -15461,22 +15461,26 @@
         "type": "datasource"
       },
       {
-        "current": {},
+        "current": {
+          "selected": false,
+          "text": "tailscale",
+          "value": "tailscale"
+        },
         "datasource": {
           "type": "prometheus",
           "uid": "${ds_prometheus}"
         },
-        "definition": "",
+        "definition": "query_result(count by (job) (count_over_time(node_uname_info[1d])))",
         "includeAll": false,
         "label": "Job",
         "name": "job",
         "options": [],
         "query": {
-          "query": "label_values(node_uname_info, job)",
+          "query": "query_result(count by (job) (count_over_time(node_uname_info[1d])))",
           "refId": "Prometheus-job-Variable-Query"
         },
         "refresh": 1,
-        "regex": "",
+        "regex": "/job=\"([^\"]+)\"/",
         "sort": 1,
         "type": "query"
       },
