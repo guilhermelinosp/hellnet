@@ -1,0 +1,48 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: prometheus-rules-argocd
+  namespace: observability
+  labels:
+    app: prometheus
+data:
+  argocd.rules.yml: |
+    groups:
+      - name: argocd
+        rules:
+          # Estados que persistem (Prometheus). Os eventos pontuais (falha de sync, Degraded) chegam pelo Argo Events
+          # (argo-events/sensor.yml) como alertas ArgoCDApp*Event, sem esperar o "for" abaixo.
+          - alert: ArgoCDAppOutOfSync
+            expr: argocd_app_info{sync_status="OutOfSync"} == 1
+            for: 30m
+            labels:
+              severity: warning
+            annotations:
+              summary: "Application {{ $labels.name }} fora de sincronia ha 30 min"
+          - alert: ArgoCDAppDegraded
+            expr: argocd_app_info{health_status=~"Degraded|Missing"} == 1
+            for: 10m
+            labels:
+              severity: warning
+            annotations:
+              summary: "Application {{ $labels.name }} com saude {{ $labels.health_status }} ha 10 min"
+          - alert: ArgoCDSyncFailed
+            expr: increase(argocd_app_sync_total{phase=~"Failed|Error"}[15m]) > 0
+            labels:
+              severity: warning
+            annotations:
+              summary: "Sync da Application {{ $labels.name }} falhou nos ultimos 15 min"
+          - alert: ArgoCDComponentDown
+            expr: up{job="argocd"} == 0
+            for: 5m
+            labels:
+              severity: critical
+            annotations:
+              summary: "Componente do Argo CD fora do ar: {{ $labels.service }}"
+          - alert: ArgoEventsControllerDown
+            expr: absent(up{job="kubernetes-pods",namespace="argocd",app_kubernetes_io_name="argo-events-controller-manager"} == 1)
+            for: 10m
+            labels:
+              severity: warning
+            annotations:
+              summary: "Controller do Argo Events fora do ar (EventSources e Sensors nao sao reconciliados)"

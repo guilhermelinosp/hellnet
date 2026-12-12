@@ -1,0 +1,81 @@
+# Argo CD e Argo Events: integracao no ns `argocd`
+
+Estado verificado em 2026-12-12. Contexto `admin@hellnet`.
+
+## 1. Visao geral
+
+Tudo vive no namespace `argocd`: o Argo CD, o Argo Rollouts e o Argo Events. O Argo CD instala e mantem o Argo Events (Application `argo-events`); o Argo Events observa o proprio Argo CD e avisa o Alertmanager quando algo falha; o Prometheus mede todos eles.
+
+```
+                 Git (hellnet, main)
+                        |  poll ~3 min (sem webhook: nada exposto)
+                        v
+ argocd-repo-server --> argocd-application-controller --> cluster (Applications: identity, nextcloud,
+        ^                     |  ^                            observability, tools, kube-state-metrics, argo-events)
+        |                     |  +-- argocd-redis (cache)
+ argocd-server (UI/API)       |
+                              | Application (status: sync, health, operationState)
+                              v
+              EventSource "argocd-applications" (resource, watch ADD/UPDATE)
+                              | publica no EventBus "default" (NATS, 3 pods)
+                              v
+              Sensor "argocd-applications"  --HTTP POST-->  Alertmanager (observability)
+                  filtros: operationState.phase Failed|Error   -> ArgoCDAppSyncFailedEvent
+                           health.status Degraded              -> ArgoCDAppDegradedEvent
+
+ Prometheus --raspa--> argocd-metrics, server, repo-server, applicationset, notifications, dex, rollouts,
+                       argo-events-controller  --> regras observability/alerts/argocd.yml --> Alertmanager
+ argocd-notifications-controller --> status de commit no GitHub (GitHub App)
+ argocd-image-updater-controller --> acompanha imagens fast-* (CR "fast")
+```
+
+## 2. O que esta integrado
+
+| De | Para | Como | Para que |
+|---|---|---|---|
+| Argo CD | Argo Events | Application `argo-events` (chart `argo-events` 2.4.28 + `argo-events/` do Git) | Controller, EventBus e recursos de evento versionados no Git |
+| Argo Events | Argo CD | EventSource `resource` observa as Applications (ServiceAccount `argo-events-argocd-watcher`, so get/list/watch) | Reagir na hora a falha de sync e a Degraded |
+| Argo Events | Alertmanager | Sensor com gatilho HTTP para `alertmanager.observability.svc:9093/api/v2/alerts` | Alerta imediato, sem esperar o `for` do Prometheus |
+| Prometheus | Argo CD e Argo Events | job `argocd` (porta `metrics` dos Services) e anotacoes `prometheus.io/*` no pod do controller do Argo Events | Estado persistente e saude dos componentes |
+
+Divisao de papeis para nao duplicar alertas:
+- **Prometheus** (estado que persiste): `ArgoCDAppOutOfSync` (30 min), `ArgoCDAppDegraded` (10 min), `ArgoCDSyncFailed`, `ArgoCDComponentDown`, `ArgoEventsControllerDown`.
+- **Argo Events** (evento pontual): `ArgoCDAppSyncFailedEvent` e `ArgoCDAppDegradedEvent`, no momento em que a Application muda.
+
+## 3. Por que sem webhook do GitHub
+
+O caminho classico (GitHub chama um EventSource `github`/`webhook`, o Sensor dispara o refresh do Argo CD) exige uma porta alcancavel pela internet. O homelab nao expoe nada (decisao do dono), entao o Argo CD segue em polling (cerca de 3 min). A integracao acima e 100% interna: nenhum Service, Route ou tunel novo. Se um dia um servico for publicado de proposito (por exemplo, so um webhook), o ponto de entrada seria um EventSource `github` e um Sensor que faz `argocd.argoproj.io/refresh=normal` na Application; ate la nao ha motivo para abrir nada.
+
+## 4. Arquivos
+
+| Arquivo | Conteudo |
+|---|---|
+| `argocd/applications/argo-events.yaml` | Application (chart + pasta `argo-events/`), valuesObject com as anotacoes de metricas. Aplicada a mao: `make argo-events` |
+| `argo-events/eventbus.yml` | EventBus `default` (NATS nativo, 3 replicas) |
+| `argo-events/rbac.yml` | ServiceAccount + Role + RoleBinding do EventSource |
+| `argo-events/eventsource.yml` | EventSource `argocd-applications` |
+| `argo-events/sensor.yml` | Sensor `argocd-applications` (2 gatilhos) |
+| `observability/prometheus.yml` | job `argocd` e montagem do ConfigMap de regras |
+| `observability/alerts/argocd.yml` | Regras de alerta |
+| `observability/tests/alerts_test.yml` | Teste unitario das regras (promtool) |
+
+A pasta `argo-events/` e sincronizada pelo Argo (apps de pasta). O manifesto da Application em `argocd/applications/` **nao** e: mudancas nele exigem `kubectl apply -f` (ou `make argo-events`).
+
+## 5. Operacao
+
+- **Ver o fluxo:** `kubectl -n argocd get eventsource,sensor`; logs: `kubectl -n argocd logs -l eventsource-name=argocd-applications` e `-l sensor-name=argocd-applications`.
+- **Ver os alertas:** Alertmanager (`alertmanager.observability.svc:9093`) e a lista de alertas do Grafana. O receiver `default` do Alertmanager nao tem destino externo configurado: os alertas ficam visiveis, mas nao ha e-mail nem mensagem.
+- **Novo EventSource/Sensor:** colocar o YAML em `argo-events/`, merge em `main`; o Argo aplica. Gatilhos que mexem no cluster precisam de ServiceAccount propria com permissao minima.
+- **Ordem de upgrade do Argo Events:** mudar `targetRevision` na Application e reaplicar. Os CRDs ficam no cluster mesmo se o chart sair.
+- **Recuperar o EventBus:** se os pods do NATS cairem (por exemplo, apos queda do no), o controller os recria; eventos publicados durante a queda podem ser perdidos (uso aqui: alertas, aceitavel).
+
+## 6. Verificacoes
+
+Ver a secao "Verificacoes executadas" no fim deste arquivo.
+
+## 7. Limites e riscos
+
+- Argo CD e Argo Events sao instalacoes separadas que compartilham o namespace; o Argo CD nao "depende" do Argo Events. Se o Argo Events cair, o GitOps segue; so os alertas por evento param (os do Prometheus continuam).
+- O EventBus e NATS Streaming (`stan`) com 3 pods num unico no: sem HA real.
+- Alertmanager sem destino externo: alerta nao e entrega de mensagem. Configurar um receiver e decisao a parte.
+- O filtro `Degraded` dispara em toda atualizacao de Application Degraded (limitado a 1 alerta/min pelo `rateLimit`).

@@ -1,0 +1,30 @@
+# Permissao minima para o EventSource "argocd-applications" observar as Applications do Argo CD (somente leitura, ns argocd).
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: argo-events-argocd-watcher
+  namespace: argocd
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: argo-events-argocd-watcher
+  namespace: argocd
+rules:
+  - apiGroups: [argoproj.io]
+    resources: [applications]
+    verbs: [get, list, watch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: argo-events-argocd-watcher
+  namespace: argocd
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: argo-events-argocd-watcher
+subjects:
+  - kind: ServiceAccount
+    name: argo-events-argocd-watcher
+    namespace: argocd

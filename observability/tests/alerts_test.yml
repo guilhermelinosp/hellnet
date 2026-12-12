@@ -4,6 +4,7 @@ rule_files:
   - /etc/prometheus-rules/longhorn.rules.yml
   - /etc/prometheus-rules/storage.rules.yml
   - /etc/prometheus-rules/nodes.rules.yml
+  - /etc/prometheus-rules/argocd.rules.yml
 evaluation_interval: 1m
 tests:
   - interval: 1m
@@ -62,3 +63,22 @@ tests:
         alertname: NodeMemoryTemperatureHigh
         exp_alerts:
           - exp_labels: {severity: warning, instance: hellnet}
+  - interval: 1m
+    input_series:
+      - series: 'argocd_app_info{name="app-ok",sync_status="Synced",health_status="Healthy"}'
+        values: '1x60'
+      - series: 'argocd_app_info{name="app-ruim",sync_status="Synced",health_status="Degraded"}'
+        values: '1x60'
+      - series: 'up{job="argocd",service="argocd-metrics"}'
+        values: '0x60'
+    alert_rule_test:
+      - eval_time: 15m
+        alertname: ArgoCDAppDegraded
+        exp_alerts:
+          - exp_labels: {severity: warning, name: app-ruim, sync_status: Synced, health_status: Degraded}
+            exp_annotations: {summary: "Application app-ruim com saude Degraded ha 10 min"}
+      - eval_time: 10m
+        alertname: ArgoCDComponentDown
+        exp_alerts:
+          - exp_labels: {severity: critical, job: argocd, service: argocd-metrics}
+            exp_annotations: {summary: "Componente do Argo CD fora do ar: argocd-metrics"}
