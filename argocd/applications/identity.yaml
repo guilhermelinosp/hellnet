@@ -42,8 +42,12 @@ spec:
                     cpu: 100m
                     memory: 256Mi
                   limits:
-                    cpu: 500m
+                    cpu: "2"
                     memory: 512Mi
+              # a JVM do operador demora a subir; a sonda upstream (3 falhas de 10 s) mata o pod antes
+              - op: add
+                path: /spec/template/spec/containers/0/startupProbe/failureThreshold
+                value: 30
     - repoURL: git@github.com:guilhermelinosp/hellnet.git
       targetRevision: main
       path: identity
