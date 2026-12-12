@@ -15,13 +15,13 @@ Este documento separa o que foi **verificado** do que é **orientação ainda n�
         v
   Service keycloak-service:8080  ->  keycloak-0  --JDBC-->  keycloak-db-rw:5432 (CNPG, 1 instancia)
                                           |                       |
-   auth-admin.hellnet.com.br  (console)   |                       +-- CronJob pg_dump 02:30 -> PVC keycloak-db-dumps
+   keycloak.hellnet.com.br  (console)   |                       +-- CronJob pg_dump 02:30 -> PVC keycloak-db-dumps
         |                                 +-- :9000 /metrics, /health (Prometheus, probes)
         +-- PathPrefix / -> mesmo Service
 ```
 
 - **Hostname publico de login** `auth.hellnet.com.br`: expoe apenas `/realms/hellnet`, `/resources` e `/robots.txt`. O realm `master` e o `/admin` respondem 404 nesse host (verificado).
-- **Hostname de administracao** `auth-admin.hellnet.com.br`: console e Admin API. Separado de proposito, para que uma futura publicacao de `auth` na internet nao exponha o console.
+- **Hostname de administracao** `keycloak.hellnet.com.br`: console e Admin API. Separado de proposito, para que uma futura publicacao de `auth` na internet nao exponha o console.
 - Os dois nomes resolvem para o VIP do Gateway, alcancavel so pela LAN e pelo Tailscale. **Nada esta na internet.** Publicar `auth` e uma decisao a tomar antes de uso real (ver secao 11).
 - TLS termina no Gateway; o Keycloak fala HTTP interno com `proxy.headers: xforwarded`. O `issuer` dos tokens sai como `https://auth.hellnet.com.br/realms/hellnet` (verificado).
 
@@ -50,7 +50,7 @@ Ordem de sincronizacao (sync-waves): namespace -2, CRDs e operador 0, PostgreSQL
 | Autorizacao | `.../protocol/openid-connect/auth` |
 | Token | `.../protocol/openid-connect/token` |
 | Logout | `.../protocol/openid-connect/logout` |
-| Console admin | `https://auth-admin.hellnet.com.br/admin/` |
+| Console admin | `https://keycloak.hellnet.com.br/admin/` |
 | Metricas (interno) | `keycloak-metrics:9000/metrics`, `keycloak-db-metrics:9187/metrics` |
 
 ## 4. Realm `hellnet`
@@ -115,7 +115,7 @@ Use um cliente OIDC com PKCE (por exemplo `flutter_appauth`): `issuer` `https://
 
 **Admin temporario.** O operador gera o Secret `keycloak-initial-admin` (usuario `temp-admin`). Ele e provisorio: crie um administrador pessoal no realm `master` (com MFA), confirme o login e **remova o `temp-admin`**. A senha nao esta em nenhum arquivo do repositorio nem nesta documentacao.
 
-**O import do realm roda uma vez.** `KeycloakRealmImport` so importa se o realm nao existe; alterar `identity/realm-hellnet.yml` depois **nao** muda o realm vivo. Mudancas passam a ser feitas no console (`auth-admin`) ou na Admin API. Para refletir no Git, exporte o realm (Admin API, `partial-export`, sem segredos) e atualize o arquivo.
+**O import do realm roda uma vez.** `KeycloakRealmImport` so importa se o realm nao existe; alterar `identity/realm-hellnet.yml` depois **nao** muda o realm vivo. Mudancas passam a ser feitas no console (`keycloak`) ou na Admin API. Para refletir no Git, exporte o realm (Admin API, `partial-export`, sem segredos) e atualize o arquivo.
 
 **Mudar um cliente / redirect URI:** console -> Clients -> cliente -> Valid redirect URIs / Web origins.
 
@@ -154,7 +154,7 @@ Nao foi testado: restaurar sobre o namespace real, nem o `pg_restore` do dump em
 - **Operador e probe de partida.** A probe upstream do operador tolera so cerca de 35 s e matava a JVM com CPU limitada. O Git sobrescreve isso com limite de 2 CPUs e `failureThreshold: 30`.
 - **Argo e o import do realm.** Enquanto o Job de import roda, o Argo mostra `OutOfSync/Progressing` no `KeycloakRealmImport`; some quando o Job termina.
 - **Operacao antiga travada no Argo.** Se uma operacao ficar "Running" esperando um Deployment saudavel, ela nao reaplica correcoes novas: aplique o mesmo patch direto no Deployment e deixe o Argo avancar.
-- **Publicacao na internet nao feita.** Hoje so LAN/Tailscale. Se `auth.hellnet.com.br` for publicado, e uma decisao propria (tunel, exposicao do Gateway) e deve manter o `auth-admin` fora.
+- **Publicacao na internet nao feita.** Hoje so LAN/Tailscale. Se `auth.hellnet.com.br` for publicado, e uma decisao propria (tunel, exposicao do Gateway) e deve manter o `keycloak` fora.
 - **Redirect URIs assumidas** (secao 4) e **admin temporario** (secao 8) ainda precisam de acao.
 
 ## 12. Verificacoes executadas em 2026-12-12

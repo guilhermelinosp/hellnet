@@ -30,7 +30,7 @@ spec:
     poolMaxSize: 20
   hostname:
     hostname: https://auth.hellnet.com.br
-    admin: https://auth-admin.hellnet.com.br
+    admin: https://keycloak.hellnet.com.br
   http:
     httpEnabled: true
   proxy:
@@ -143,7 +143,7 @@ metadata:
     argocd.argoproj.io/sync-wave: "4"
 spec:
   hostnames:
-    - auth-admin.hellnet.com.br
+    - keycloak.hellnet.com.br
   parentRefs:
     - name: hellnet
       namespace: kube-system
