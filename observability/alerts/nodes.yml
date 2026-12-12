@@ -25,3 +25,16 @@ data:
             for: 15m
             labels:
               severity: critical
+          # Quedas do no (12/12/2026) coincidiram com CPU em 100 C (limite critico 100) e DIMMs DDR5 a 104-109 C (critico 85).
+          # CPU: coretemp. Limite 95 C avisa antes do corte termico do hardware.
+          - alert: NodeCPUTemperatureHigh
+            expr: max by (instance) (node_hwmon_temp_celsius{job="tailscale",chip=~"platform_coretemp.*"}) > 95
+            for: 5m
+            labels:
+              severity: warning
+          # Memoria: cada modulo (spd5118) contra o proprio limite critico que o sensor informa.
+          - alert: NodeMemoryTemperatureHigh
+            expr: max by (instance) (node_hwmon_temp_celsius{job="tailscale",chip=~"i2c_.*"} > on (instance, chip, sensor) node_hwmon_temp_crit_celsius{job="tailscale",chip=~"i2c_.*"})
+            for: 5m
+            labels:
+              severity: warning

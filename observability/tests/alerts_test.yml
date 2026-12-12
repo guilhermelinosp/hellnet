@@ -3,6 +3,7 @@
 rule_files:
   - /etc/prometheus-rules/longhorn.rules.yml
   - /etc/prometheus-rules/storage.rules.yml
+  - /etc/prometheus-rules/nodes.rules.yml
 evaluation_interval: 1m
 tests:
   - interval: 1m
@@ -34,3 +35,30 @@ tests:
         alertname: PVCUsageCritical
         exp_alerts:
           - exp_labels: {severity: critical, namespace: t, persistentvolumeclaim: p2}
+  # Temperatura do no: CPU acima de 95 C e DIMM acima do proprio limite critico; um host frio (arm-1) nao alerta.
+  - interval: 1m
+    input_series:
+      - series: 'node_hwmon_temp_celsius{job="tailscale",instance="hellnet",chip="platform_coretemp_0",sensor="temp1"}'
+        values: '100x20'
+      - series: 'node_hwmon_temp_celsius{job="tailscale",instance="arm-1",chip="platform_coretemp_0",sensor="temp1"}'
+        values: '70x20'
+      - series: 'node_hwmon_temp_celsius{job="tailscale",instance="hellnet",chip="i2c_0_0_0052",sensor="temp1"}'
+        values: '109x20'
+      - series: 'node_hwmon_temp_crit_celsius{job="tailscale",instance="hellnet",chip="i2c_0_0_0052",sensor="temp1"}'
+        values: '85x20'
+      - series: 'node_hwmon_temp_celsius{job="tailscale",instance="hellnet",chip="i2c_0_0_0050",sensor="temp1"}'
+        values: '60x20'
+      - series: 'node_hwmon_temp_crit_celsius{job="tailscale",instance="hellnet",chip="i2c_0_0_0050",sensor="temp1"}'
+        values: '85x20'
+    alert_rule_test:
+      - eval_time: 3m
+        alertname: NodeCPUTemperatureHigh
+        exp_alerts: []
+      - eval_time: 10m
+        alertname: NodeCPUTemperatureHigh
+        exp_alerts:
+          - exp_labels: {severity: warning, instance: hellnet}
+      - eval_time: 10m
+        alertname: NodeMemoryTemperatureHigh
+        exp_alerts:
+          - exp_labels: {severity: warning, instance: hellnet}
