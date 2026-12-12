@@ -15,6 +15,13 @@ spec:
       targetRevision: 2.4.28
       helm:
         releaseName: argo-events
+        valuesObject:
+          controller:
+            # Prometheus (kubernetes-pods) raspa as metricas do controller (porta 7777) por anotacao.
+            podAnnotations:
+              prometheus.io/scrape: "true"
+              prometheus.io/port: "7777"
+              prometheus.io/path: /metrics
     - repoURL: git@github.com:guilhermelinosp/hellnet.git
       targetRevision: main
       path: argo-events
