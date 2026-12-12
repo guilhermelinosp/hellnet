@@ -1,0 +1,60 @@
+# Argo CD Application: identidade (Keycloak) - ns identity. Duas fontes:
+#   1) Keycloak Operator 26.8.2, direto do repositorio oficial (CRDs + operador), com o namespace trocado para identity
+#      e um patch de securityContext/resources no Deployment (o upstream nao declara).
+#   2) este repositorio, pasta identity/ (PostgreSQL, Keycloak, realm, rotas, politicas).
+# Ordem (sync-waves): namespace -2 -> CRDs/operador 0 -> PostgreSQL/politicas 1 -> dump 2 -> Keycloak 3 -> rotas 4 -> realm 5.
+# ServerSideApply: os CRDs do Keycloak passam de 256 KB (limite do client-side apply). prune=false: nada e apagado
+# automaticamente (PVC do banco inclusive).
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: identity
+  namespace: argocd
+spec:
+  project: default
+  sources:
+    - repoURL: https://github.com/keycloak/keycloak-k8s-resources
+      targetRevision: 26.8.2
+      path: kubernetes
+      kustomize:
+        namespace: identity
+        patches:
+          - target:
+              kind: Deployment
+              name: keycloak-operator
+            patch: |-
+              - op: add
+                path: /spec/template/spec/securityContext
+                value:
+                  runAsNonRoot: true
+                  seccompProfile:
+                    type: RuntimeDefault
+              - op: add
+                path: /spec/template/spec/containers/0/securityContext
+                value:
+                  allowPrivilegeEscalation: false
+                  capabilities:
+                    drop: [ALL]
+              - op: add
+                path: /spec/template/spec/containers/0/resources
+                value:
+                  requests:
+                    cpu: 100m
+                    memory: 256Mi
+                  limits:
+                    cpu: 500m
+                    memory: 512Mi
+    - repoURL: git@github.com:guilhermelinosp/hellnet.git
+      targetRevision: main
+      path: identity
+      directory:
+        include: "*.yml"
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: identity
+  syncPolicy:
+    automated:
+      prune: false
+      selfHeal: true
+    syncOptions:
+      - ServerSideApply=true

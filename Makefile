@@ -188,6 +188,10 @@ rabbitmq-init:  ## rabbitmq: garante os usuarios guest/guest (admin) e o usuario
 	  kubectl -n tools exec rabbitmq-0 -- rabbitmqctl set_user_tags "$$u" administrator >/dev/null && \
 	  kubectl -n tools exec rabbitmq-0 -- rabbitmqctl set_permissions -p / "$$u" ".*" ".*" ".*" >/dev/null && echo "usuario $$u criado"; }
 
+.PHONY: identity
+identity:  ## Keycloak (ns identity): aplica a Application do Argo CD (operador 26.8.2 + PostgreSQL CNPG + realm hellnet)
+	@kubectl apply -f argocd/applications/identity.yaml
+
 argocd-notifications:  ## notificacoes do Argo CD -> commit status do GitHub (chave do app hellnet-actions em HELLNET_APP_KEY)
 	@test -f "$(HELLNET_APP_KEY)" || { echo "[!] defina HELLNET_APP_KEY=<caminho da chave .pem do app hellnet-actions>"; exit 1; }
 	@kubectl -n argocd patch secret argocd-notifications-secret --type merge -p "$$(printf '{"stringData":{"github-privateKey":%s}}' "$$(python3 -c 'import json,sys;print(json.dumps(open(sys.argv[1]).read()))' "$(HELLNET_APP_KEY)")")" >/dev/null

@@ -1,0 +1,232 @@
+# Keycloak 26.8.2 (IdP do Hellnet), gerenciado pelo Keycloak Operator 26.8.2 (mesma versao; a imagem do servidor vem
+# do proprio operador, RELATED_IMAGE_KEYCLOAK, entao operador e servidor nao divergem).
+# TLS termina no Gateway Cilium; Gateway -> pod e HTTP dentro do cluster. O Keycloak enxerga https pelo
+# X-Forwarded-*, e o hostname fixo faz o "issuer" ser sempre https://auth.hellnet.com.br/realms/hellnet.
+# Admin: sem usuario/senha no Git; o operador gera o Secret keycloak-initial-admin (temporario: crie seu admin
+# pessoal e remova o inicial, ver docs/platform/identity/keycloak.md).
+apiVersion: k8s.keycloak.org/v2beta1
+kind: Keycloak
+metadata:
+  name: keycloak
+  namespace: identity
+  annotations:
+    argocd.argoproj.io/sync-wave: "3"
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  instances: 1
+  db:
+    vendor: postgres
+    host: keycloak-db-rw
+    port: 5432
+    database: keycloak
+    usernameSecret:
+      name: keycloak-db-app
+      key: username
+    passwordSecret:
+      name: keycloak-db-app
+      key: password
+    poolInitialSize: 5
+    poolMinSize: 5
+    poolMaxSize: 20
+  hostname:
+    hostname: https://auth.hellnet.com.br
+    admin: https://auth-admin.hellnet.com.br
+  http:
+    httpEnabled: true
+  proxy:
+    headers: xforwarded
+  # Exposicao so pelo Gateway Cilium (HTTPRoute); sem Ingress. A NetworkPolicy nativa do operador nao enxerga o
+  # trafego do Gateway (identidade "ingress" do Cilium), entao a politica fica em CiliumNetworkPolicy (abaixo).
+  ingress:
+    enabled: false
+  networkPolicy:
+    enabled: false
+  resources:
+    requests:
+      cpu: 500m
+      memory: 1Gi
+    limits:
+      cpu: "2"
+      memory: 1536Mi
+  additionalOptions:
+    - name: log-console-output
+      value: json
+    - name: log-level
+      value: INFO
+    - name: health-enabled
+      value: "true"
+    - name: metrics-enabled
+      value: "true"
+    - name: event-metrics-user-enabled
+      value: "true"
+    # eventos de login/erro no log (e dai no Loki, pelo Alloy): sucesso em INFO, erro em WARN
+    - name: spi-events-listener--jboss-logging--success-level
+      value: info
+    - name: spi-events-listener--jboss-logging--error-level
+      value: warn
+  unsupported:
+    podTemplate:
+      spec:
+        securityContext:
+          runAsNonRoot: true
+          seccompProfile:
+            type: RuntimeDefault
+        containers:
+          - securityContext:
+              allowPrivilegeEscalation: false
+              capabilities:
+                drop: [ALL]
+---
+# Metricas do Keycloak (interface de gerenciamento, porta 9000, so dentro do cluster) para o Prometheus.
+apiVersion: v1
+kind: Service
+metadata:
+  name: keycloak-metrics
+  namespace: identity
+  annotations:
+    argocd.argoproj.io/sync-wave: "3"
+    prometheus.io/scrape: "true"
+    prometheus.io/port: "9000"
+    prometheus.io/path: /metrics
+  labels:
+    app: keycloak
+spec:
+  selector:
+    app: keycloak
+    app.kubernetes.io/instance: keycloak
+  ports:
+    - name: management
+      port: 9000
+      targetPort: 9000
+---
+# Rotas no Gateway "hellnet" (TLS pelo certificado curinga *.hellnet.com.br, DNS curinga ja aponta para o VIP).
+# auth.hellnet.com.br: so o necessario para os clientes (OIDC do realm hellnet e os assets da tela de login).
+# O realm master e o /admin NAO tem rota nesse hostname.
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: keycloak
+  namespace: identity
+  annotations:
+    argocd.argoproj.io/sync-wave: "4"
+spec:
+  hostnames:
+    - auth.hellnet.com.br
+  parentRefs:
+    - name: hellnet
+      namespace: kube-system
+      sectionName: https
+  rules:
+    - backendRefs:
+        - name: keycloak-service
+          port: 8080
+      matches:
+        - path:
+            type: PathPrefix
+            value: /realms/hellnet
+        - path:
+            type: PathPrefix
+            value: /resources
+        - path:
+            type: Exact
+            value: /robots.txt
+---
+# Console de administracao e realm master: hostname separado. Como o resto do homelab, o VIP do Gateway so e
+# alcancavel pela LAN e pelo Tailscale; nada disso e publicado na internet. Se um dia o hostname publico for
+# exposto (ex.: tunel Cloudflare), publique SO auth.hellnet.com.br, nunca este.
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: keycloak-admin
+  namespace: identity
+  annotations:
+    argocd.argoproj.io/sync-wave: "4"
+spec:
+  hostnames:
+    - auth-admin.hellnet.com.br
+  parentRefs:
+    - name: hellnet
+      namespace: kube-system
+      sectionName: https
+  rules:
+    - backendRefs:
+        - name: keycloak-service
+          port: 8080
+      matches:
+        - path:
+            type: PathPrefix
+            value: /
+---
+# Rede: so o Gateway chega no HTTP (8080); so o Prometheus chega nas metricas (9000); as instancias conversam entre si
+# (JGroups). O banco so aceita Keycloak, o Job de import do realm, o dump diario, o operador CNPG (status, 8000) e o
+# Prometheus (9187). Somente ingress: o egress continua livre (SMTP/federacao futuros sem nova politica).
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: keycloak
+  namespace: identity
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  endpointSelector:
+    matchLabels:
+      app: keycloak
+  ingress:
+    - fromEntities: [ingress]
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: observability
+            app: prometheus
+      toPorts:
+        - ports:
+            - port: "9000"
+              protocol: TCP
+    - fromEndpoints:
+        - matchLabels:
+            app: keycloak
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: keycloak-db
+  namespace: identity
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  endpointSelector:
+    matchLabels:
+      cnpg.io/cluster: keycloak-db
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            app: keycloak
+        - matchLabels:
+            app.kubernetes.io/managed-by: keycloak-operator
+        - matchLabels:
+            app: keycloak-db-dump
+      toPorts:
+        - ports:
+            - port: "5432"
+              protocol: TCP
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: tools
+            app.kubernetes.io/name: cloudnative-pg
+      toPorts:
+        - ports:
+            - port: "8000"
+              protocol: TCP
+            - port: "5432"
+              protocol: TCP
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: observability
+            app: prometheus
+      toPorts:
+        - ports:
+            - port: "9187"
+              protocol: TCP

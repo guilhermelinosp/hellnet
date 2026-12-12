@@ -1,0 +1,138 @@
+# Realm "hellnet" e clientes. ATENCAO: KeycloakRealmImport so IMPORTA UMA VEZ; se o realm ja existe, o operador nao o
+# atualiza. Mudancas depois da primeira importacao sao feitas no Admin Console (ou apagando o realm e reimportando);
+# este arquivo e o estado inicial versionado. Export do estado atual: docs/platform/identity/keycloak.md.
+# Sem usuarios e sem senhas aqui. O client secret do hellnet-admin nao e declarado: o Keycloak gera um.
+#
+# SUPOSICOES (nao havia app publicado para confirmar; ajuste no Admin Console ou reimporte):
+#   hellnet-mobile -> esquema customizado br.com.hellnet.app:/oauth2redirect (padrao RFC 8252: dominio reverso)
+#   hellnet-web    -> https://app.hellnet.com.br/*
+#   hellnet-admin  -> https://admin.hellnet.com.br/*
+apiVersion: k8s.keycloak.org/v2beta1
+kind: KeycloakRealmImport
+metadata:
+  name: hellnet
+  namespace: identity
+  annotations:
+    argocd.argoproj.io/sync-wave: "5"
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  keycloakCRName: keycloak
+  realm:
+    realm: hellnet
+    displayName: Hellnet
+    enabled: true
+    sslRequired: all
+    registrationAllowed: false
+    loginWithEmailAllowed: true
+    duplicateEmailsAllowed: false
+    editUsernameAllowed: false
+    # tokens: access curto, refresh com rotacao (cada refresh invalida o anterior; reuso e rejeitado)
+    accessTokenLifespan: 300
+    accessCodeLifespan: 60
+    ssoSessionIdleTimeout: 1800
+    ssoSessionMaxLifespan: 36000
+    revokeRefreshToken: true
+    refreshTokenMaxReuse: 0
+    # senha e brute force
+    passwordPolicy: length(12) and notUsername and notEmail and passwordHistory(3)
+    bruteForceProtected: true
+    failureFactor: 5
+    permanentLockout: false
+    waitIncrementSeconds: 60
+    minimumQuickLoginWaitSeconds: 60
+    maxFailureWaitSeconds: 900
+    maxDeltaTimeSeconds: 43200
+    quickLoginCheckMilliSeconds: 1000
+    # eventos de autenticacao e de administracao (vao para o log JSON -> Alloy -> Loki)
+    eventsEnabled: true
+    eventsExpiration: 604800
+    eventsListeners:
+      - jboss-logging
+    adminEventsEnabled: true
+    adminEventsDetailsEnabled: false
+    # MFA preparado, nao imposto: TOTP configuravel pelo usuario; para exigir, ver docs (required action / fluxo)
+    otpPolicyType: totp
+    otpPolicyAlgorithm: HmacSHA1
+    otpPolicyDigits: 6
+    otpPolicyPeriod: 30
+    clients:
+      # API Go: so alvo de audiencia (valida tokens localmente via JWKS; nunca faz login por aqui)
+      - clientId: hellnet-api
+        name: Hellnet API
+        enabled: true
+        bearerOnly: true
+        publicClient: false
+        standardFlowEnabled: false
+        directAccessGrantsEnabled: false
+      - clientId: hellnet-mobile
+        name: Hellnet Mobile (Flutter iOS/Android)
+        enabled: true
+        publicClient: true
+        standardFlowEnabled: true
+        directAccessGrantsEnabled: false
+        implicitFlowEnabled: false
+        serviceAccountsEnabled: false
+        protocol: openid-connect
+        redirectUris:
+          - "br.com.hellnet.app:/oauth2redirect"
+        webOrigins: []
+        attributes:
+          pkce.code.challenge.method: S256
+          post.logout.redirect.uris: "br.com.hellnet.app:/oauth2redirect"
+        protocolMappers:
+          - name: audience-hellnet-api
+            protocol: openid-connect
+            protocolMapper: oidc-audience-mapper
+            config:
+              included.client.audience: hellnet-api
+              access.token.claim: "true"
+              id.token.claim: "false"
+      - clientId: hellnet-web
+        name: Hellnet Web (Flutter Web)
+        enabled: true
+        publicClient: true
+        standardFlowEnabled: true
+        directAccessGrantsEnabled: false
+        implicitFlowEnabled: false
+        serviceAccountsEnabled: false
+        protocol: openid-connect
+        redirectUris:
+          - "https://app.hellnet.com.br/*"
+        webOrigins:
+          - "https://app.hellnet.com.br"
+        attributes:
+          pkce.code.challenge.method: S256
+          post.logout.redirect.uris: "https://app.hellnet.com.br/*"
+        protocolMappers:
+          - name: audience-hellnet-api
+            protocol: openid-connect
+            protocolMapper: oidc-audience-mapper
+            config:
+              included.client.audience: hellnet-api
+              access.token.claim: "true"
+              id.token.claim: "false"
+      - clientId: hellnet-admin
+        name: Hellnet Admin (interno)
+        enabled: true
+        publicClient: false
+        clientAuthenticatorType: client-secret
+        standardFlowEnabled: true
+        directAccessGrantsEnabled: false
+        implicitFlowEnabled: false
+        serviceAccountsEnabled: false
+        protocol: openid-connect
+        redirectUris:
+          - "https://admin.hellnet.com.br/*"
+        webOrigins:
+          - "https://admin.hellnet.com.br"
+        attributes:
+          pkce.code.challenge.method: S256
+          post.logout.redirect.uris: "https://admin.hellnet.com.br/*"
+        protocolMappers:
+          - name: audience-hellnet-api
+            protocol: openid-connect
+            protocolMapper: oidc-audience-mapper
+            config:
+              included.client.audience: hellnet-api
+              access.token.claim: "true"
+              id.token.claim: "false"
