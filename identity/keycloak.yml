@@ -100,8 +100,10 @@ spec:
       targetPort: 9000
 ---
 # Rotas no Gateway "hellnet" (TLS pelo certificado curinga *.hellnet.com.br, DNS curinga ja aponta para o VIP).
-# auth.hellnet.com.br: so o necessario para os clientes (OIDC do realm hellnet e os assets da tela de login).
-# O realm master e o /admin NAO tem rota nesse hostname.
+# auth.hellnet.com.br: so o necessario para os clientes (OIDC do realm hellnet e os assets da tela de login) e
+# o OIDC do realm master (/realms/master), porque o console de administracao, mesmo servido em outro hostname,
+# autentica contra este (authServerUrl): sem isso a pagina do console fica em branco (404 em
+# /realms/master/protocol/openid-connect/3p-cookies/step1.html). O console (/admin) e a Admin API NAO tem rota aqui.
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
 metadata:
@@ -124,6 +126,9 @@ spec:
         - path:
             type: PathPrefix
             value: /realms/hellnet
+        - path:
+            type: PathPrefix
+            value: /realms/master
         - path:
             type: PathPrefix
             value: /resources

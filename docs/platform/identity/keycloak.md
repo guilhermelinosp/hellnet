@@ -20,7 +20,7 @@ Este documento separa o que foi **verificado** do que é **orientação ainda n�
         +-- PathPrefix / -> mesmo Service
 ```
 
-- **Hostname publico de login** `auth.hellnet.com.br`: expoe apenas `/realms/hellnet`, `/resources` e `/robots.txt`. O realm `master` e o `/admin` respondem 404 nesse host (verificado).
+- **Hostname publico de login** `auth.hellnet.com.br`: expoe apenas `/realms/hellnet`, `/realms/master`, `/resources` e `/robots.txt`. O `/admin` (console e Admin API) responde 404 nesse host (verificado). O `/realms/master` precisa estar aqui porque o console de administracao, servido em `keycloak.hellnet.com.br`, autentica contra o host de login (`authServerUrl`); sem isso a pagina do console fica em branco.
 - **Hostname de administracao** `keycloak.hellnet.com.br`: console e Admin API. Separado de proposito, para que uma futura publicacao de `auth` na internet nao exponha o console.
 - Os dois nomes resolvem para o VIP do Gateway, alcancavel so pela LAN e pelo Tailscale. **Nada esta na internet.** Publicar `auth` e uma decisao a tomar antes de uso real (ver secao 11).
 - TLS termina no Gateway; o Keycloak fala HTTP interno com `proxy.headers: xforwarded`. O `issuer` dos tokens sai como `https://auth.hellnet.com.br/realms/hellnet` (verificado).
@@ -161,7 +161,7 @@ Nao foi testado: restaurar sobre o namespace real, nem o `pg_restore` do dump em
 
 Tudo abaixo foi rodado contra o cluster real; nada e suposicao.
 
-- Fluxo OIDC (script de teste com usuario descartavel, apagado ao fim): **20 de 20** verificacoes. Login por Authorization Code + PKCE, PKCE obrigatorio, verifier errado recusado, troca de code, assinatura RS256 pelo JWKS, `iss`, `aud` com `hellnet-api`, `exp` de 300 s, `sub` UUID, refresh com rotacao, **reuso do refresh antigo recusado**, password grant desligado, redirect_uri nao registrada recusada, `master` 404 no host publico.
+- Fluxo OIDC (script de teste com usuario descartavel, apagado ao fim): **20 de 20** verificacoes. Login por Authorization Code + PKCE, PKCE obrigatorio, verifier errado recusado, troca de code, assinatura RS256 pelo JWKS, `iss`, `aud` com `hellnet-api`, `exp` de 300 s, `sub` UUID, refresh com rotacao, **reuso do refresh antigo recusado**, password grant desligado, redirect_uri nao registrada recusada, `/admin` com 404 no host publico (o `/realms/master` passou a ter rota ali, ver a secao 1).
 - Discovery e JWKS respondem 200; `issuer` correto; metodos PKCE `plain` e `S256` anunciados.
 - Prometheus: `keycloak-metrics` e `keycloak-db-metrics` em `up`; metricas de eventos, JVM, pool e CNPG com dados.
 - Loki: eventos `LOGIN`, `LOGIN_ERROR` (com `invalid_redirect_uri`, `not_allowed` e `Missing parameter: code_challenge_method`) chegam com `namespace="identity"`.
