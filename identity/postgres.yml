@@ -95,7 +95,7 @@ spec:
             fsGroup: 26
             seccompProfile:
               type: RuntimeDefault
-          containers:
+          initContainers:
             - name: dump
               image: ghcr.io/cloudnative-pg/postgresql:18
               command:
@@ -125,7 +125,7 @@ spec:
                   memory: 64Mi
                 limits:
                   cpu: 500m
-                  memory: 256Mi
+                  memory: 512Mi
               securityContext:
                 allowPrivilegeEscalation: false
                 readOnlyRootFilesystem: true
@@ -134,6 +134,45 @@ spec:
               volumeMounts:
                 - name: dumps
                   mountPath: /dumps
+          containers:
+            - name: upload  # envia o dump mais novo ao Nextcloud (WebDAV, usuario backup) via Service interno
+              image: curlimages/curl:8.24.0
+              command:
+                - sh
+                - -c
+                - |
+                  set -eu
+                  f=$(ls -1t /dumps/keycloak-*.dump | head -1)
+                  curl -fsS -u "$NC_USER:$NC_PASS" -H "Host: files.hellnet.com.br" -T "$f" \
+                    "http://nextcloud.nextcloud.svc:8080/remote.php/dav/files/$NC_USER/Backups/keycloak/$(basename "$f")"
+                  echo "enviado: $(basename "$f")"
+              env:
+                - name: NC_USER
+                  valueFrom:
+                    secretKeyRef:
+                      name: nextcloud-backup
+                      key: username
+                - name: NC_PASS
+                  valueFrom:
+                    secretKeyRef:
+                      name: nextcloud-backup
+                      key: password
+              resources:
+                requests:
+                  cpu: 10m
+                  memory: 32Mi
+                limits:
+                  cpu: 200m
+                  memory: 512Mi
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: [ALL]
+              volumeMounts:
+                - name: dumps
+                  mountPath: /dumps
+                  readOnly: true
           volumes:
             - name: dumps
               persistentVolumeClaim:

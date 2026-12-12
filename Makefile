@@ -25,7 +25,7 @@ HELLNET_APP_KEY ?= $(HOME)/Downloads/hellnet-actions.2026-09-13.private-key.pem
 CF_API_TOKEN   ?=
 
 .PHONY: help up net crd cilium certmgr metrics kube-state-metrics addons tools observability argocd \
-        cloudflare dev-tls gateway cloudflared cnpg postgres-secret rabbitmq-init argocd-notifications dns forward forward-stop tailscale keda vpa autoscaling smtp verify backup talos-upgrade talos-restore-pdb
+        backup-nextcloud cloudflare dev-tls gateway cloudflared cnpg postgres-secret rabbitmq-init argocd-notifications dns forward forward-stop tailscale keda vpa autoscaling smtp verify backup talos-upgrade talos-restore-pdb
 
 help:  ## lista os comandos
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | \
@@ -270,6 +270,17 @@ backup:  ## snapshot do etcd + config do Talos em ~/.talos/backups (0600)
 	  tar czf $(HOME)/.talos/backups/hellnet-config-$$d.tgz -C $(HOME)/.talos hellnet talosconfig && \
 	  chmod 600 $(HOME)/.talos/backups/*; \
 	  ls -lh $(HOME)/.talos/backups
+
+backup-nextcloud:  ## make backup + envia etcd e config do Talos ao Nextcloud (pasta Backups/etcd do usuario backup), criptografados com age (~/.talos/backups/age-recipient.txt)
+	@$(MAKE) --no-print-directory backup
+	@set -eu; B=$(HOME)/.talos/backups; R=$$B/age-recipient.txt; test -s $$R || { echo "falta $$R"; exit 1; }; \
+	  u=$$(kubectl -n identity get secret nextcloud-backup -o jsonpath='{.data.username}' | base64 -d); \
+	  p=$$(kubectl -n identity get secret nextcloud-backup -o jsonpath='{.data.password}' | base64 -d); \
+	  for f in $$(ls -1t $$B/etcd-*.db | head -1) $$(ls -1t $$B/hellnet-config-*.tgz | head -1); do \
+	    n=$$(basename $$f).age; age -R $$R -o "$$B/$$n" "$$f"; chmod 600 "$$B/$$n"; \
+	    code=$$(curl -s -o /dev/null -w '%{http_code}' -u "$$u:$$p" -T "$$B/$$n" "https://files.hellnet.com.br/remote.php/dav/files/$$u/Backups/etcd/$$n"); \
+	    echo "$$n -> Nextcloud HTTP $$code"; test "$$code" = 201 -o "$$code" = 204; \
+	  done
 
 .PHONY: kyverno tetragon trivy velero velero-init security
 
