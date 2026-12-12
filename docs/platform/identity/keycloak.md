@@ -88,7 +88,7 @@ Os tres clientes de usuario carregam um mapper de audiencia que inclui `hellnet-
 
 Claims do access token (verificadas): `iss`, `aud` (inclui `hellnet-api`), `sub` (UUID estavel, nao e e-mail), `exp`, `iat`, `azp`, `scope`, `realm_access`, `resource_access`, `preferred_username`, `email`. Nenhum dado comercial (plano, assinatura) vai no token: isso fica no banco da aplicacao, indexado por `sub`.
 
-## 6. Integracao Go (orientacao, nao testada com uma API real)
+## 6. Integracao Go (verificada com go-oidc contra o realm real; falta testar dentro de uma API)
 
 Valide **assinatura (JWKS em cache), `iss`, `aud`, `exp`**. Exemplo com `github.com/coreos/go-oidc/v3`, que busca e armazena em cache o JWKS e confere esses campos:
 
@@ -104,6 +104,8 @@ var claims struct {
 }
 _ = idt.Claims(&claims) // use claims.Sub como identidade do usuario
 ```
+
+**Verificado em 2026-12-12** (programa Go com `go-oidc/v3` v3.22.0 rodando no Mac, na LAN, contra `auth.hellnet.com.br`): o token de acesso emitido pelo fluxo code+PKCE foi aceito (`iss`, `aud=hellnet-api`, assinatura via JWKS, `exp` em 300 s), um verificador com outra audiencia recusou o mesmo token, e um token com a assinatura adulterada foi recusado. Nao foi testado dentro de uma API real nem a partir de um pod.
 
 Pontos a validar na primeira integracao: o pod da API precisa **resolver e alcancar** `auth.hellnet.com.br` de dentro do cluster (o nome so existe na LAN/Tailscale; essa resolucao a partir de pods nao foi testada); e a autorizacao por papel deve ler `realm_access.roles`/`resource_access`, nunca confiar em claims enviados pelo cliente.
 
