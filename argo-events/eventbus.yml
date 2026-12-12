@@ -1,9 +1,10 @@
-# EventBus padrao (NATS nativo) do Argo Events, namespace argo-events. Sensors e EventSources usam este barramento.
+# EventBus padrao (NATS nativo) do Argo Events, namespace argocd (junto do Argo CD). Sensors e EventSources usam este barramento.
+# Gerenciado pela Application argo-events (argocd/applications/argo-events.yaml).
 apiVersion: argoproj.io/v1alpha1
 kind: EventBus
 metadata:
   name: default
-  namespace: argo-events
+  namespace: argocd
 spec:
   nats:
     native:

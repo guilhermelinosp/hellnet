@@ -1,0 +1,29 @@
+# Argo CD Application: Argo Events 1.9.11 (chart argo-events 2.4.28) no mesmo namespace do Argo CD (argocd),
+# junto do Argo Rollouts. Duas fontes: o chart oficial e este repositorio, pasta argo-events/ (EventBus padrao).
+# Os CRDs (eventbus, eventsources, sensors) ficam no cluster mesmo se o chart sair (crds.keep). prune=false: nada e
+# apagado automaticamente. ServerSideApply por causa do tamanho dos CRDs.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: argo-events
+  namespace: argocd
+spec:
+  project: default
+  sources:
+    - repoURL: https://argoproj.github.io/argo-helm
+      chart: argo-events
+      targetRevision: 2.4.28
+      helm:
+        releaseName: argo-events
+    - repoURL: git@github.com:guilhermelinosp/hellnet.git
+      targetRevision: main
+      path: argo-events
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: argocd
+  syncPolicy:
+    automated:
+      prune: false
+      selfHeal: true
+    syncOptions:
+      - ServerSideApply=true
