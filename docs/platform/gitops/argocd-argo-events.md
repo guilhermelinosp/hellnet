@@ -75,7 +75,8 @@ A pasta `argo-events/` e sincronizada pelo Argo (apps de pasta). O manifesto da 
 - **Prometheus:** 7 alvos do job `argocd` com `up=1` (argocd-metrics, server, repo-server, applicationset, notifications, rollouts) e o controller do Argo Events (job `kubernetes-pods`); as 5 regras carregadas.
 - **Sensor:** `DependenciesProvided=True`, `Deployed=True`. A primeira versao falhou: o Sensor nao aceita o mesmo evento em duas dependencias; o EventSource passou a publicar dois eventos nomeados (`applications-sync` e `applications-health`).
 - **Teste de ponta a ponta:** uma Application descartavel com destino em um namespace inexistente falhou o sync (`operationState.phase=Failed`); o EventSource publicou o evento, o Sensor disparou `alert-sync-failed` e o Alertmanager passou a listar `ArgoCDAppSyncFailedEvent` com `application=<nome>` e a mensagem do erro, cerca de 7 s depois da falha. A Application de teste foi removida (nenhum recurso restante).
-- **Nao verificado:** o gatilho `degraded` (nao provocado), e o e-mail especifico dos alertas `ArgoCD*Event` (a entrega do e-mail do Alertmanager foi testada com um alerta de teste: o contador `alertmanager_notifications_total{integration="email"}` subiu sem falhas).
+- **Gatilho `degraded`:** uma Application descartavel apontando para um Job que falha (`exit 1`, branch temporario do repositorio, depois removido) ficou `Degraded`; o Sensor disparou `alert-degraded` e o Alertmanager listou `ArgoCDAppDegradedEvent` (`Caused by batch/Job:...`). Application, namespace e branch de teste removidos.
+- **Nao verificado:** o e-mail especifico dos alertas `ArgoCD*Event` (a entrega do e-mail do Alertmanager foi testada com um alerta de teste: o contador `alertmanager_notifications_total{integration="email"}` subiu sem falhas).
 - **Dex:** a porta de metricas dele recusa conexao (telemetria desligada); por isso saiu do job, para nao gerar `ArgoCDComponentDown` falso.
 
 ## 7. Limites e riscos
