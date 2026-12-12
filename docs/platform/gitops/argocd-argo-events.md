@@ -23,7 +23,7 @@ Tudo vive no namespace `argocd`: o Argo CD, o Argo Rollouts e o Argo Events. O A
                   filtros: operationState.phase Failed|Error   -> ArgoCDAppSyncFailedEvent
                            health.status Degraded              -> ArgoCDAppDegradedEvent
 
- Prometheus --raspa--> argocd-metrics, server, repo-server, applicationset, notifications, dex, rollouts,
+ Prometheus --raspa--> argocd-metrics, server, repo-server, applicationset, notifications, rollouts,
                        argo-events-controller  --> regras observability/alerts/argocd.yml --> Alertmanager
  argocd-notifications-controller --> status de commit no GitHub (GitHub App)
  argocd-image-updater-controller --> acompanha imagens fast-* (CR "fast")
@@ -36,7 +36,7 @@ Tudo vive no namespace `argocd`: o Argo CD, o Argo Rollouts e o Argo Events. O A
 | Argo CD | Argo Events | Application `argo-events` (chart `argo-events` 2.4.28 + `argo-events/` do Git) | Controller, EventBus e recursos de evento versionados no Git |
 | Argo Events | Argo CD | EventSource `resource` observa as Applications (ServiceAccount `argo-events-argocd-watcher`, so get/list/watch) | Reagir na hora a falha de sync e a Degraded |
 | Argo Events | Alertmanager | Sensor com gatilho HTTP para `alertmanager.observability.svc:9093/api/v2/alerts` | Alerta imediato, sem esperar o `for` do Prometheus |
-| Prometheus | Argo CD e Argo Events | job `argocd` (porta `metrics` dos Services) e anotacoes `prometheus.io/*` no pod do controller do Argo Events | Estado persistente e saude dos componentes |
+| Prometheus | Argo CD e Argo Events | job `argocd` (porta `metrics` dos Services; o dex nao expoe metricas e fica de fora) e anotacoes `prometheus.io/*` no pod do controller do Argo Events | Estado persistente e saude dos componentes |
 
 Divisao de papeis para nao duplicar alertas:
 - **Prometheus** (estado que persiste): `ArgoCDAppOutOfSync` (30 min), `ArgoCDAppDegraded` (10 min), `ArgoCDSyncFailed`, `ArgoCDComponentDown`, `ArgoEventsControllerDown`.
@@ -69,9 +69,14 @@ A pasta `argo-events/` e sincronizada pelo Argo (apps de pasta). O manifesto da 
 - **Ordem de upgrade do Argo Events:** mudar `targetRevision` na Application e reaplicar. Os CRDs ficam no cluster mesmo se o chart sair.
 - **Recuperar o EventBus:** se os pods do NATS cairem (por exemplo, apos queda do no), o controller os recria; eventos publicados durante a queda podem ser perdidos (uso aqui: alertas, aceitavel).
 
-## 6. Verificacoes
+## 6. Verificacoes executadas em 2026-12-12
 
-Ver a secao "Verificacoes executadas" no fim deste arquivo.
+- **Validacao antes de aplicar:** `kubectl apply --dry-run=server` dos manifestos; `promtool check rules` (5 regras) e `promtool test rules` SUCCESS (ArgoCDAppDegraded e ArgoCDComponentDown).
+- **Prometheus:** 7 alvos do job `argocd` com `up=1` (argocd-metrics, server, repo-server, applicationset, notifications, rollouts) e o controller do Argo Events (job `kubernetes-pods`); as 5 regras carregadas.
+- **Sensor:** `DependenciesProvided=True`, `Deployed=True`. A primeira versao falhou: o Sensor nao aceita o mesmo evento em duas dependencias; o EventSource passou a publicar dois eventos nomeados (`applications-sync` e `applications-health`).
+- **Teste de ponta a ponta:** uma Application descartavel com destino em um namespace inexistente falhou o sync (`operationState.phase=Failed`); o EventSource publicou o evento, o Sensor disparou `alert-sync-failed` e o Alertmanager passou a listar `ArgoCDAppSyncFailedEvent` com `application=<nome>` e a mensagem do erro, cerca de 7 s depois da falha. A Application de teste foi removida (nenhum recurso restante).
+- **Nao verificado:** o gatilho `degraded` (nao provocado), e a entrega externa do alerta (o Alertmanager nao tem destino configurado).
+- **Dex:** a porta de metricas dele recusa conexao (telemetria desligada); por isso saiu do job, para nao gerar `ArgoCDComponentDown` falso.
 
 ## 7. Limites e riscos
 
