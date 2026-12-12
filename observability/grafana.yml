@@ -85,6 +85,16 @@ spec:
               value: Admin
             - name: GF_AUTH_DISABLE_LOGIN_FORM
               value: "true"
+            # E-mail (alertas do Grafana) pelo SMTP da Hostinger; a senha vem do Secret smtp-contato.
+            - {name: GF_SMTP_ENABLED, value: "true"}
+            - {name: GF_SMTP_HOST, value: "smtp.hostinger.com:587"}
+            - {name: GF_SMTP_USER, value: "contato@hellnet.com.br"}
+            - {name: GF_SMTP_FROM_ADDRESS, value: "noreply@hellnet.com.br"}
+            - {name: GF_SMTP_FROM_NAME, value: "Hellnet Inc."}
+            - {name: GF_SMTP_STARTTLS_POLICY, value: "MandatoryStartTLS"}
+            - name: GF_SMTP_PASSWORD
+              valueFrom:
+                secretKeyRef: {name: smtp-contato, key: password}
           resources:
             requests:
               cpu: 100m

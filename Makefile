@@ -246,14 +246,9 @@ vpa:  ## Vertical Pod Autoscaler 1.7.1 (chart fairwinds 5.1.0, ns autoscaling): 
 autoscaling: keda vpa  ## HPA (metrics-server ja existe) + KEDA + VPA
 	@kubectl top node >/dev/null && echo "metrics-server ok (base do HPA e do VPA)"
 
-smtp:  ## e-mail (SMTP Hostinger contato@hellnet.com.br) no Alertmanager e Grafana; exige o secret smtp-contato (chave password) no ns observability
+smtp:  ## e-mail (SMTP Hostinger contato@hellnet.com.br): a config esta no Git (observability/alertmanager.yml e grafana.yml, via Argo); aqui so confere o secret smtp-contato (chave password) no ns observability
 	@kubectl -n observability get secret smtp-contato >/dev/null 2>&1 || { echo "[!] crie o secret antes: kubectl -n observability create secret generic smtp-contato --from-literal=password='<senha da caixa>'"; exit 1; }
-	@kubectl apply -f observability/smtp/alertmanager-config.yml
-	@kubectl -n observability patch deployment alertmanager --patch-file observability/smtp/alertmanager-patch.yml
-	@kubectl -n observability patch deployment grafana --patch-file observability/smtp/grafana-patch.yml
-	@kubectl -n observability rollout status deployment/alertmanager --timeout=120s
-	@kubectl -n observability rollout status deployment/grafana --timeout=180s
-	@# `make observability` reaplica o alertmanager.yml base e desfaz o e-mail: rode `make smtp` de novo depois
+	@echo "[ok] secret smtp-contato existe; Alertmanager e Grafana leem a senha dele"
 
 verify:  ## valida Talos e componentes essenciais
 	@echo "[*] validando"
