@@ -23,6 +23,9 @@ Cliente -> Cloudflare/cloudflared ou LAN -> Gateway Cilium `kube-system/hellnet`
 3. Apos Synced/Healthy: DNS `files` no Cloudflare/cloudflared (mesmo caminho dos demais `*.hellnet.com.br`).
 4. Apps: habilitar `twofactor_totp`; em Administracao > Compartilhamento exigir senha e expiracao em links publicos.
 
+## Recursos e limites (2026-12-12)
+Regra do cluster: limite de memoria minimo de 512Mi, com folga (node de 64 GB). Limites de memoria: nextcloud 4Gi, cron sidecar 1536Mi, PostgreSQL 2Gi, Redis e exporter 512Mi, pg_dump 512Mi. Requests inalterados (nextcloud 500m/1Gi, PG 250m/512Mi, Redis 100m/128Mi, cron 100m/128Mi). Uso real: nextcloud ~246Mi. Relatorio completo: docs/relatorio-recursos-2026-12-12.md. PRs #29, #30, #31 e #32.
+
 ## Backup e recuperacao
 - Banco: CronJob `nextcloud-db-dump` (pg_dump -Fc, consistente) -> PVC `nextcloud-db-dumps`.
 - Arquivos/config: Kopia (futuro) deve copiar `nextcloud-data`, `nextcloud-config` e `nextcloud-db-dumps`. **Longhorn sozinho nao e backup** (1 replica, 1 no, mesmo disco).

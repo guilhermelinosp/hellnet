@@ -47,6 +47,9 @@ DNS: `*.hellnet.com.br` -> 192.168.1.254 (IP do Gateway na LAN). Tailscale: o no
 ## Verificacoes (2026-12-12)
 Argo Synced/Healthy; PVCs Bound; HTTPS pelo Gateway com certificado valido; WebDAV PUT/GET de 200 MB com hash igual, MOVE e DELETE; dado intacto apos recriar o pod; cron ativo; logs no Loki; metricas de Redis, PVC e CNPG; dashboard e regras de alerta carregados; sincronizacao completa com nextcloudcmd no Mac fora da LAN via Tailscale (upload, download, renomear, excluir, conflito); 50 MB em 84 s via relay DERP; iPhone fora da rede funcionando (confirmado pelo usuario); restauracao do dump em banco temporario: 139 tabelas, usuario presente, banco temporario removido.
 
+## Recursos e limites (2026-12-12)
+Regra do cluster: limite de memoria minimo de 512Mi, com folga (node de 64 GB). Limites de memoria: nextcloud 4Gi, cron sidecar 1536Mi, PostgreSQL 2Gi, Redis e exporter 512Mi, pg_dump 512Mi. Requests inalterados (nextcloud 500m/1Gi, PG 250m/512Mi, Redis 100m/128Mi, cron 100m/128Mi). Uso real: nextcloud ~246Mi. Relatorio completo: docs/relatorio-recursos-2026-12-12.md. PRs #29, #30, #31 e #32.
+
 ## Riscos e pendencias
 - No unico e Longhorn com 1 replica: reinicio do no derruba o servico e o mesmo disco guarda tudo. O dump nao e backup fora do no (Kopia e TerraMaster sao futuros).
 - Preferencia anterior "sem backup de pg": existe apenas o CronJob de dump; manter ou remover e decisao do usuario.
@@ -56,4 +59,4 @@ Argo Synced/Healthy; PVCs Bound; HTTPS pelo Gateway com certificado valido; WebD
 - Migracao para o TerraMaster D4-320: planejada em docs/nextcloud.md, nao implementada.
 
 ## PRs
-#13 implantacao, #14 cron sidecar, #16 scrape CNPG, #17 alertas exported_namespace, #18 e #20 dashboard, #21 #23 #24 docs, #22 admin hellnet.
+#13 implantacao, #14 cron sidecar, #16 scrape CNPG, #17 alertas exported_namespace, #18 e #20 dashboard, #21 #23 #24 docs, #22 admin hellnet, #29 limite do sidecar cron (OOMKilled), #30 piso de 512Mi no nextcloud, #31 piso de 512Mi no cluster, #32 relatorio de recursos.
