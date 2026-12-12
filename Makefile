@@ -339,11 +339,9 @@ longhorn:  ## Longhorn 1.12.2 (ns longhorn-system): storage replicado no no; Sto
 
 .PHONY: longhorn
 
-argo-events:  ## Argo Events 1.9.11 (chart argo-events 2.4.28, ns argo-events): controller + EventBus NATS padrao
-	@helm repo add argo https://argoproj.github.io/argo-helm >/dev/null 2>&1; helm repo update argo >/dev/null
-	@helm upgrade --install argo-events argo/argo-events --version 2.4.28 -n argo-events --create-namespace --wait --timeout 5m
-	@kubectl apply -f argo-events/eventbus.yml
-	@kubectl -n argo-events get deploy
+argo-events:  ## Argo Events 1.9.11 (chart 2.4.28, ns argocd, junto do Argo CD): aplica a Application do Argo CD (controller + EventBus NATS padrao)
+	@kubectl apply -f argocd/applications/argo-events.yaml
+	@kubectl -n argocd get deploy | grep -i argo-events || true
 .PHONY: argo-events
 
 # Upgrade do Talos em no unico (single-node, bare metal). O drain respeita PDBs; sem
