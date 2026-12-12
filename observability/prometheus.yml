@@ -118,7 +118,7 @@ data:
             target_label: service
           - action: labelmap
             regex: __meta_kubernetes_service_label_(app|app_kubernetes_io_name|app_kubernetes_io_component)
-      # Argo CD (controller, server, repo-server, applicationset, notifications, dex) e Argo Rollouts: porta "metrics" dos Services do ns argocd.
+      # Argo CD (controller, server, repo-server, applicationset, notifications) e Argo Rollouts (o dex nao expoe metricas: fica de fora): porta "metrics" dos Services do ns argocd.
       - job_name: argocd
         kubernetes_sd_configs:
           - role: endpointslice
@@ -127,7 +127,7 @@ data:
         relabel_configs:
           - source_labels: [__meta_kubernetes_service_name]
             action: keep
-            regex: argocd-(metrics|server-metrics|repo-server|applicationset-controller|notifications-controller-metrics|dex-server)|argo-rollouts-metrics
+            regex: argocd-(metrics|server-metrics|repo-server|applicationset-controller|notifications-controller-metrics)|argo-rollouts-metrics
           - source_labels: [__meta_kubernetes_endpointslice_port_name]
             action: keep
             regex: metrics
