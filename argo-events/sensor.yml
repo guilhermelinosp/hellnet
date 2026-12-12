@@ -1,0 +1,57 @@
+# Sensor: transforma eventos das Applications em alertas no Alertmanager (observability), na hora do evento.
+#   sync-failed: status.operationState.phase = Failed|Error   -> ArgoCDAppSyncFailedEvent
+#   degraded:    status.health.status = Degraded              -> ArgoCDAppDegradedEvent
+# rateLimit: 1 alerta por minuto por gatilho (as Applications atualizam status com frequencia). O Alertmanager encerra o
+# alerta sozinho em 5 min sem novo evento (sem endsAt). Alertas de estado persistente ficam no Prometheus (argocd.yml).
+apiVersion: argoproj.io/v1alpha1
+kind: Sensor
+metadata:
+  name: argocd-applications
+  namespace: argocd
+spec:
+  dependencies:
+    - name: sync-failed
+      eventSourceName: argocd-applications
+      eventName: applications
+      filters:
+        data:
+          - path: body.status.operationState.phase
+            type: string
+            value: ["Failed", "Error"]
+    - name: degraded
+      eventSourceName: argocd-applications
+      eventName: applications
+      filters:
+        data:
+          - path: body.status.health.status
+            type: string
+            value: ["Degraded"]
+  triggers:
+    - rateLimit: {unit: Minute, requestsPerUnit: 1}
+      template:
+        name: alert-sync-failed
+        conditions: sync-failed
+        http:
+          url: http://alertmanager.observability.svc:9093/api/v2/alerts
+          method: POST
+          headers: {Content-Type: application/json}
+          payload:
+            - {src: {dependencyName: sync-failed, value: ArgoCDAppSyncFailedEvent}, dest: "0.labels.alertname"}
+            - {src: {dependencyName: sync-failed, value: warning}, dest: "0.labels.severity"}
+            - {src: {dependencyName: sync-failed, value: argo-events}, dest: "0.labels.source"}
+            - {src: {dependencyName: sync-failed, dataKey: body.metadata.name}, dest: "0.labels.application"}
+            - {src: {dependencyName: sync-failed, dataKey: body.status.operationState.message}, dest: "0.annotations.summary"}
+    - rateLimit: {unit: Minute, requestsPerUnit: 1}
+      template:
+        name: alert-degraded
+        conditions: degraded
+        http:
+          url: http://alertmanager.observability.svc:9093/api/v2/alerts
+          method: POST
+          headers: {Content-Type: application/json}
+          payload:
+            - {src: {dependencyName: degraded, value: ArgoCDAppDegradedEvent}, dest: "0.labels.alertname"}
+            - {src: {dependencyName: degraded, value: warning}, dest: "0.labels.severity"}
+            - {src: {dependencyName: degraded, value: argo-events}, dest: "0.labels.source"}
+            - {src: {dependencyName: degraded, dataKey: body.metadata.name}, dest: "0.labels.application"}
+            - {src: {dependencyName: degraded, dataKey: body.status.health.message}, dest: "0.annotations.summary"}

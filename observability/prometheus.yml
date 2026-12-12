@@ -118,6 +118,23 @@ data:
             target_label: service
           - action: labelmap
             regex: __meta_kubernetes_service_label_(app|app_kubernetes_io_name|app_kubernetes_io_component)
+      # Argo CD (controller, server, repo-server, applicationset, notifications, dex) e Argo Rollouts: porta "metrics" dos Services do ns argocd.
+      - job_name: argocd
+        kubernetes_sd_configs:
+          - role: endpointslice
+            namespaces:
+              names: [argocd]
+        relabel_configs:
+          - source_labels: [__meta_kubernetes_service_name]
+            action: keep
+            regex: argocd-(metrics|server-metrics|repo-server|applicationset-controller|notifications-controller-metrics|dex-server)|argo-rollouts-metrics
+          - source_labels: [__meta_kubernetes_endpointslice_port_name]
+            action: keep
+            regex: metrics
+          - source_labels: [__meta_kubernetes_namespace]
+            target_label: namespace
+          - source_labels: [__meta_kubernetes_service_name]
+            target_label: service
       # Rede Tailscale: node_exporter de cada no, pelo IP do Tailscale via proxy SOCKS5 do pod tailscale.
       # job = tailscale; instance = nome do no.
       - job_name: tailscale
@@ -248,6 +265,8 @@ spec:
                   name: prometheus-rules-storage
               - configMap:
                   name: prometheus-rules-nextcloud
+              - configMap:
+                  name: prometheus-rules-argocd
         - name: data
           persistentVolumeClaim:
             claimName: prometheus-data-lh
