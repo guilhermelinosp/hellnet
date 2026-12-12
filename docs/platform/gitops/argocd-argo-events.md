@@ -64,7 +64,7 @@ A pasta `argo-events/` e sincronizada pelo Argo (apps de pasta). O manifesto da 
 ## 5. Operacao
 
 - **Ver o fluxo:** `kubectl -n argocd get eventsource,sensor`; logs: `kubectl -n argocd logs -l eventsource-name=argocd-applications` e `-l sensor-name=argocd-applications`.
-- **Ver os alertas:** Alertmanager (`alertmanager.observability.svc:9093`) e a lista de alertas do Grafana. O receiver `default` do Alertmanager nao tem destino externo configurado: os alertas ficam visiveis, mas nao ha e-mail nem mensagem.
+- **Ver os alertas:** Alertmanager (`alertmanager.observability.svc:9093`) e a lista de alertas do Grafana. O Alertmanager envia **e-mail** (SMTP da Hostinger, `contato@hellnet.com.br` -> o dono), agrupado por alerta, repetindo a cada 12 h; a configuracao esta no Git (`observability/alertmanager.yml`) e a senha no Secret `smtp-contato`. Isso inclui os alertas do Argo Events.
 - **Novo EventSource/Sensor:** colocar o YAML em `argo-events/`, merge em `main`; o Argo aplica. Gatilhos que mexem no cluster precisam de ServiceAccount propria com permissao minima.
 - **Ordem de upgrade do Argo Events:** mudar `targetRevision` na Application e reaplicar. Os CRDs ficam no cluster mesmo se o chart sair.
 - **Recuperar o EventBus:** se os pods do NATS cairem (por exemplo, apos queda do no), o controller os recria; eventos publicados durante a queda podem ser perdidos (uso aqui: alertas, aceitavel).
@@ -75,12 +75,13 @@ A pasta `argo-events/` e sincronizada pelo Argo (apps de pasta). O manifesto da 
 - **Prometheus:** 7 alvos do job `argocd` com `up=1` (argocd-metrics, server, repo-server, applicationset, notifications, rollouts) e o controller do Argo Events (job `kubernetes-pods`); as 5 regras carregadas.
 - **Sensor:** `DependenciesProvided=True`, `Deployed=True`. A primeira versao falhou: o Sensor nao aceita o mesmo evento em duas dependencias; o EventSource passou a publicar dois eventos nomeados (`applications-sync` e `applications-health`).
 - **Teste de ponta a ponta:** uma Application descartavel com destino em um namespace inexistente falhou o sync (`operationState.phase=Failed`); o EventSource publicou o evento, o Sensor disparou `alert-sync-failed` e o Alertmanager passou a listar `ArgoCDAppSyncFailedEvent` com `application=<nome>` e a mensagem do erro, cerca de 7 s depois da falha. A Application de teste foi removida (nenhum recurso restante).
-- **Nao verificado:** o gatilho `degraded` (nao provocado), e a entrega externa do alerta (o Alertmanager nao tem destino configurado).
+- **Nao verificado:** o gatilho `degraded` (nao provocado), e o e-mail especifico dos alertas `ArgoCD*Event` (a entrega do e-mail do Alertmanager foi testada com um alerta de teste: o contador `alertmanager_notifications_total{integration="email"}` subiu sem falhas).
 - **Dex:** a porta de metricas dele recusa conexao (telemetria desligada); por isso saiu do job, para nao gerar `ArgoCDComponentDown` falso.
 
 ## 7. Limites e riscos
 
 - Argo CD e Argo Events sao instalacoes separadas que compartilham o namespace; o Argo CD nao "depende" do Argo Events. Se o Argo Events cair, o GitOps segue; so os alertas por evento param (os do Prometheus continuam).
 - O EventBus e NATS Streaming (`stan`) com 3 pods num unico no: sem HA real.
-- Alertmanager sem destino externo: alerta nao e entrega de mensagem. Configurar um receiver e decisao a parte.
+- O e-mail depende do SMTP da Hostinger (limite de envios por hora): por isso o agrupamento por alerta e o `repeat_interval` de 12 h. Se o SMTP cair, o alerta continua visivel no Alertmanager e no Grafana.
+- Ate 2026-12-12 a configuracao de e-mail existia so no cluster (aplicada por patch manual) e o Git tinha um receiver sem destino; agora o Git e a fonte e o estado vivo coincide.
 - O filtro `Degraded` dispara em toda atualizacao de Application Degraded (limitado a 1 alerta/min pelo `rateLimit`).
