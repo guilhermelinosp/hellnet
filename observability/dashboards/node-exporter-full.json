@@ -15470,13 +15470,13 @@
           "type": "prometheus",
           "uid": "${ds_prometheus}"
         },
-        "definition": "query_result(count by (job) (count_over_time(node_uname_info[1d])))",
+        "definition": "query_result(count by (job) (count_over_time(node_uname_info{job!=\"kubernetes-services\"}[1d])))",
         "includeAll": false,
         "label": "Job",
         "name": "job",
         "options": [],
         "query": {
-          "query": "query_result(count by (job) (count_over_time(node_uname_info[1d])))",
+          "query": "query_result(count by (job) (count_over_time(node_uname_info{job!=\"kubernetes-services\"}[1d])))",
           "refId": "Prometheus-job-Variable-Query"
         },
         "refresh": 1,
