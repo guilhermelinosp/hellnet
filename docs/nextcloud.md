@@ -4,7 +4,7 @@ Namespace `nextcloud`. Argo CD Application `nextcloud` (chart oficial 9.4.6 / ap
 
 ## Arquitetura (Fase A: so Longhorn, 1 no, 1 replica)
 Cliente -> Cloudflare/cloudflared ou LAN -> Gateway Cilium `kube-system/hellnet` (TLS wildcard cert-manager) -> HTTPRoute `nextcloud` -> Service `nextcloud:8080` -> Pod Nextcloud
--> `nextcloud-db-rw` (CNPG, 1 instancia, PG 17.6) e `nextcloud-redis` (efemero, senha). Cron: CronJob do chart a cada 5 min.
+-> `nextcloud-db-rw` (CNPG, 1 instancia, PG 17.6) e `nextcloud-redis` (efemero, senha). Cron: sidecar crond no pod do Nextcloud, a cada 5 min (o CronJob do chart roda como root e falha no config.php do uid 33).
 
 | PVC | Tamanho | Classe | Conteudo |
 |---|---|---|---|
@@ -26,10 +26,16 @@ Cliente -> Cloudflare/cloudflared ou LAN -> Gateway Cilium `kube-system/hellnet`
 - Arquivos/config: Kopia (futuro) deve copiar `nextcloud-data`, `nextcloud-config` e `nextcloud-db-dumps`. **Longhorn sozinho nao e backup** (1 replica, 1 no, mesmo disco).
 - Politica alvo (Kopia): incremental 6 h, diario; retencao 7 diarios + 4 semanais; `kopia snapshot verify` periodico.
 - Restauracao: (1) `occ maintenance:mode --on`; (2) restaurar data+config do mesmo instante do dump; (3) `pg_restore --clean -d nextcloud <dump>` no `nextcloud-db-rw`; (4) `occ maintenance:data-fingerprint`, `occ files:scan --all`; (5) modo manutencao off. Banco e arquivos devem ser do mesmo ponto no tempo.
-- Nada disso foi testado ainda (ver pendencias).
+- Testado em 2026-12-12: apenas o dump (`pg_dump` manual gerou 656 KB). Restauracao completa e Kopia: NAO testados.
 
 ## Migracao futura para o TerraMaster D4-320 (nao implementada)
 1. Validar o hardware no Talos (serial dos discos, nao `/dev/sdX`); formatacao ext4 so com autorizacao.
 2. Criar PV `local` (node affinity no no, `Retain`) apontando para o ext4 do HDD 1 + PVC novo `nextcloud-data-local`.
 3. Manutencao on, parar o Deployment, copiar `data` (rsync -aHAX), trocar `persistence.nextcloudData.existingClaim` em `helm/values.yaml`, subir, `occ files:scan --all`, manutencao off. PVC antigo fica ate validar.
 4. HDD 2: repositorio Kopia. Testar reboot do no antes de confiar.
+
+## Verificado em 2026-12-12
+Argo `nextcloud` Synced/Healthy; PVCs Bound (Retain); HTTPS pelo Gateway (cert Let's Encrypt valido); WebDAV: PUT/GET de 200 MB com hash identico, MOVE, DELETE; arquivo intacto apos recriar o pod; cron rodando (lastcron atualizado); logs no Loki; metricas (Redis, PVCs, kube-state, CNPG); dashboard `hellnet-cloud`; regras `nextcloud` carregadas no Prometheus.
+## Pendente
+- Acesso pela internet: o DNS `*.hellnet.com.br` aponta para o IP da LAN (192.168.1.254), como os demais servicos. Publicar fora da LAN exige hostname no tunel cloudflared (token remoto) ou Tailscale; decidir antes (superficie de ataque).
+- Teste de sincronizacao com clientes reais (MacBook, Fedora, mobile) e restauracao de backup; Kopia; exporter de metricas do Nextcloud; MFA/links publicos com senha e expiracao (configuracao na UI).
