@@ -25,7 +25,7 @@ HELLNET_APP_KEY ?= $(HOME)/Downloads/hellnet-actions.2026-09-13.private-key.pem
 CF_API_TOKEN   ?=
 
 .PHONY: help up net crd cilium certmgr metrics kube-state-metrics addons tools observability argocd \
-        backup-nextcloud cloudflare dev-tls gateway cloudflared cnpg postgres-secret rabbitmq-init argocd-notifications dns forward forward-stop tailscale keda vpa autoscaling smtp verify backup talos-upgrade talos-restore-pdb
+        backup-nextcloud demo-secrets cloudflare dev-tls gateway cloudflared cnpg postgres-secret rabbitmq-init argocd-notifications dns forward forward-stop tailscale keda vpa autoscaling smtp verify backup talos-upgrade talos-restore-pdb
 
 help:  ## lista os comandos
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | \
@@ -276,6 +276,10 @@ backup-nextcloud:  ## make backup + envia etcd e config do Talos ao Nextcloud (p
 	    code=$$(curl -s -o /dev/null -w '%{http_code}' -u "$$u:$$p" -T "$$B/$$n" "https://files.hellnet.com.br/remote.php/dav/files/$$u/Backups/etcd/$$n"); \
 	    echo "$$n -> Nextcloud HTTP $$code"; test "$$code" = 201 -o "$$code" = 204; \
 	  done
+
+demo-secrets:  ## Secret identity/demo-bff-client (secret do client demo-bff do realm demo); gerado aqui, nunca impresso; idempotente
+	@kubectl -n identity get secret demo-bff-client >/dev/null 2>&1 || { \
+	  kubectl -n identity create secret generic demo-bff-client --from-literal=secret="$$(openssl rand -base64 33 | tr -d '/+=' | cut -c1-40)" >/dev/null && echo "Secret demo-bff-client criado"; }
 
 .PHONY: kyverno tetragon trivy velero velero-init security
 
