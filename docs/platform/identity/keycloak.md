@@ -113,7 +113,15 @@ Use um cliente OIDC com PKCE (por exemplo `flutter_appauth`): `issuer` `https://
 
 ## 8. Operacao
 
-**Admin temporario.** O operador gera o Secret `keycloak-initial-admin` (usuario `temp-admin`). Ele e provisorio: crie um administrador pessoal no realm `master` (com MFA), confirme o login e **remova o `temp-admin`**. A senha nao esta em nenhum arquivo do repositorio nem nesta documentacao.
+**Administrador.** O operador gerou o Secret `keycloak-initial-admin` (usuario `temp-admin`) so para o bootstrap. Em 2026-12-12 foi criado o administrador pessoal `hellnet` no realm `master` (papel `admin`, senha trocada e TOTP cadastrado) e o `temp-admin` foi removido. O Secret continua existindo, mas a credencial dele ja nao vale. Nenhuma senha esta no repositorio nem nesta documentacao.
+
+**Recuperar o acesso de administrador** (TOTP perdido, senha esquecida). O `bootstrap-admin` cria um admin direto no banco, sem precisar de login:
+
+1. Dentro de `keycloak-0`, rode `kc.sh bootstrap-admin user --no-prompt --username <nome> --password:env <VAR>`, com a senha em uma variavel de ambiente (nunca na linha de comando). O comando sobe uma segunda JVM no mesmo container; a porta de gerenciamento padrao (9000) ja esta em uso, entao defina tambem `KC_HTTP_MANAGEMENT_PORT=9011`, `KC_HTTP_PORT=8091` e `KC_HTTPS_PORT=8491`. Sem isso falha com `Address already in use`.
+2. Entre com esse admin e redefina as credenciais do `hellnet` (console ou Admin API `PUT /users/{id}/reset-password` com `temporary: true`).
+3. **Remova o admin de bootstrap** e confirme que o login dele passou a falhar.
+
+Guarde os codigos de recuperacao do app autenticador: eles evitam esse caminho.
 
 **O import do realm roda uma vez.** `KeycloakRealmImport` so importa se o realm nao existe; alterar `identity/realm-hellnet.yml` depois **nao** muda o realm vivo. Mudancas passam a ser feitas no console (`keycloak`) ou na Admin API. Para refletir no Git, exporte o realm (Admin API, `partial-export`, sem segredos) e atualize o arquivo.
 
@@ -155,7 +163,7 @@ Nao foi testado: restaurar sobre o namespace real, nem o `pg_restore` do dump em
 - **Argo e o import do realm.** Enquanto o Job de import roda, o Argo mostra `OutOfSync/Progressing` no `KeycloakRealmImport`; some quando o Job termina.
 - **Operacao antiga travada no Argo.** Se uma operacao ficar "Running" esperando um Deployment saudavel, ela nao reaplica correcoes novas: aplique o mesmo patch direto no Deployment e deixe o Argo avancar.
 - **Publicacao na internet nao feita.** Hoje so LAN/Tailscale. Se `auth.hellnet.com.br` for publicado, e uma decisao propria (tunel, exposicao do Gateway) e deve manter o `keycloak` fora.
-- **Redirect URIs assumidas** (secao 4) e **admin temporario** (secao 8) ainda precisam de acao.
+- **Redirect URIs assumidas** (secao 4) ainda precisam ser confirmadas.
 
 ## 12. Verificacoes executadas em 2026-12-12
 
