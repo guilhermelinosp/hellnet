@@ -1,5 +1,6 @@
 # EventSource "resource": publica no EventBus cada ADD/UPDATE de Application do Argo CD (ns argocd), sem entrada de rede
 # de fora do cluster (nenhum webhook exposto). O corpo do evento e a propria Application (body.status.*).
+# Dois eventos nomeados com a mesma origem: o Sensor nao aceita o mesmo evento em duas dependencias.
 apiVersion: argoproj.io/v1alpha1
 kind: EventSource
 metadata:
@@ -9,7 +10,15 @@ spec:
   template:
     serviceAccountName: argo-events-argocd-watcher
   resource:
-    applications:
+    applications-sync:
+      namespace: argocd
+      group: argoproj.io
+      version: v1alpha1
+      resource: applications
+      eventTypes: [ADD, UPDATE]
+      filter:
+        afterStart: true
+    applications-health:
       namespace: argocd
       group: argoproj.io
       version: v1alpha1
