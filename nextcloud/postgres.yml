@@ -12,6 +12,10 @@ spec:
   imageName: ghcr.io/cloudnative-pg/postgresql:17.6
   enableSuperuserAccess: false
   primaryUpdateStrategy: unsupervised
+  inheritedMetadata:
+    annotations:
+      prometheus.io/scrape: "true"
+      prometheus.io/port: "9187"
   postgresql:
     parameters:
       max_connections: "100"
