@@ -76,7 +76,7 @@ nextcloud-secrets:  ## Secrets do ns nextcloud (nextcloud-admin, nextcloud-db, n
 	@for s in admin db redis; do kubectl -n nextcloud get secret nextcloud-$$s >/dev/null 2>&1 && echo "Secret nextcloud-$$s ja existe" && continue; \
 	  pw=$$(openssl rand -base64 36 | tr -d '\n/+=' | cut -c1-40); \
 	  case $$s in \
-	    admin) kubectl -n nextcloud create secret generic nextcloud-admin --from-literal=username=hellnet-admin --from-literal=password="$$pw" >/dev/null;; \
+	    admin) kubectl -n nextcloud create secret generic nextcloud-admin --from-literal=username=hellnet --from-literal=password="$$pw" >/dev/null;; \
 	    db) kubectl -n nextcloud create secret generic nextcloud-db --type=kubernetes.io/basic-auth --from-literal=username=nextcloud --from-literal=password="$$pw" >/dev/null;; \
 	    redis) kubectl -n nextcloud create secret generic nextcloud-redis --from-literal=password="$$pw" >/dev/null;; \
 	  esac && echo "Secret nextcloud-$$s criado"; done
