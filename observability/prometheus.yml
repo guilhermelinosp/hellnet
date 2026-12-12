@@ -119,7 +119,7 @@ data:
           - action: labelmap
             regex: __meta_kubernetes_service_label_(app|app_kubernetes_io_name|app_kubernetes_io_component)
       # Rede Tailscale: node_exporter de cada no, pelo IP do Tailscale via proxy SOCKS5 do pod tailscale.
-      # job = tailscale; instance = nome do no. O Mac so e raspado com o Tailscale ligado.
+      # job = tailscale; instance = nome do no.
       - job_name: tailscale
         proxy_url: socks5://tailscale-socks.tailscale.svc.cluster.local:1055
         static_configs:
@@ -131,8 +131,6 @@ data:
             labels: { instance: amd-1 }
           - targets: ["100.83.174.74:9100"]
             labels: { instance: amd-2 }
-          - targets: ["100.69.149.59:9100"]
-            labels: { instance: macbook }
       # No do cluster (tambem faz parte da rede): mesmo node_exporter do DaemonSet, direto pela LAN, sob o mesmo job.
       - job_name: tailscale-cluster
         static_configs:
@@ -141,12 +139,6 @@ data:
         relabel_configs:
           - target_label: job
             replacement: tailscale
-        # o no do cluster aparece com o nome da rede (hellnet), nao com o hostname gerado pelo Talos (talos-rrj-bis)
-        metric_relabel_configs:
-          - source_labels: [nodename]
-            regex: talos-rrj-bis
-            target_label: nodename
-            replacement: hellnet
 ---
 apiVersion: v1
 kind: ServiceAccount
