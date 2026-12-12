@@ -15,7 +15,7 @@ data:
             for: 5m
             labels: {severity: critical}
           - alert: NextcloudPostgresDown
-            expr: kube_pod_status_ready{exported_namespace="nextcloud",condition="true",pod=~"nextcloud-db-.*"} < 1
+            expr: kube_pod_status_ready{exported_namespace="nextcloud",condition="true",pod=~"nextcloud-db-[0-9]+"} < 1
             for: 5m
             labels: {severity: critical}
           - alert: NextcloudRedisDown
