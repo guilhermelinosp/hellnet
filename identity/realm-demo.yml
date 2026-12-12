@@ -1,0 +1,84 @@
+# Realm "demo": demo de login (Flutter + BFF + gateway em Go), isolado do realm "hellnet".
+# KeycloakRealmImport importa UMA vez (mudancas depois: Admin Console ou apagar o realm e reimportar).
+# O secret do client demo-bff NAO esta aqui: vem do Secret `demo-bff-client` (chave `secret`) via placeholder
+# (make demo-secrets). Sem usuarios e sem senhas. Google/Apple: nao declarados (precisam de credenciais proprias;
+# criar o provedor "google" no Admin Console quando houver client id/secret; Apple exige extensao + imagem customizada).
+apiVersion: k8s.keycloak.org/v2beta1
+kind: KeycloakRealmImport
+metadata:
+  name: demo
+  namespace: identity
+  annotations:
+    argocd.argoproj.io/sync-wave: "5"
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  keycloakCRName: keycloak
+  placeholders:
+    DEMO_BFF_SECRET:
+      secret:
+        name: demo-bff-client
+        key: secret
+  realm:
+    realm: demo
+    displayName: Hellnet Demo
+    enabled: true
+    sslRequired: all
+    registrationAllowed: false          # cadastro e feito pelo BFF (Admin API), nao pela tela do Keycloak
+    registrationEmailAsUsername: true
+    loginWithEmailAllowed: true
+    duplicateEmailsAllowed: false
+    verifyEmail: false                  # demo: sem SMTP
+    accessTokenLifespan: 300
+    accessCodeLifespan: 60
+    ssoSessionIdleTimeout: 1800
+    ssoSessionMaxLifespan: 36000
+    revokeRefreshToken: true
+    refreshTokenMaxReuse: 0
+    passwordPolicy: length(8) and notUsername and notEmail
+    bruteForceProtected: true
+    failureFactor: 5
+    waitIncrementSeconds: 60
+    maxFailureWaitSeconds: 900
+    eventsEnabled: true
+    eventsExpiration: 604800
+    eventsListeners:
+      - jboss-logging
+    clients:
+      - clientId: demo-api
+        name: Demo API (audiencia)
+        enabled: true
+        bearerOnly: true
+        publicClient: false
+      - clientId: demo-bff
+        name: Demo BFF
+        enabled: true
+        publicClient: false
+        clientAuthenticatorType: client-secret
+        secret: "${DEMO_BFF_SECRET}"
+        standardFlowEnabled: true            # login social (Google/Apple via kc_idp_hint)
+        directAccessGrantsEnabled: true      # login por e-mail/senha pelo BFF (demo)
+        implicitFlowEnabled: false
+        serviceAccountsEnabled: true         # Admin API para o cadastro
+        protocol: openid-connect
+        redirectUris:
+          - "http://localhost:8080/api/auth/callback"
+        webOrigins: []
+        attributes:
+          pkce.code.challenge.method: S256
+        protocolMappers:
+          - name: audience-demo-api
+            protocol: openid-connect
+            protocolMapper: oidc-audience-mapper
+            config:
+              included.client.audience: demo-api
+              access.token.claim: "true"
+              id.token.claim: "false"
+    users:
+      - username: service-account-demo-bff
+        enabled: true
+        serviceAccountClientId: demo-bff
+        clientRoles:
+          realm-management:
+            - manage-users
+            - view-users
+            - query-users
