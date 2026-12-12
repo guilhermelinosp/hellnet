@@ -1,0 +1,36 @@
+# Argo CD Application: Hellnet Cloud (Nextcloud) - ns nextcloud.
+# 2 fontes: chart oficial (versao fixa) + manifests do repo (nextcloud/*.yml: PVCs, Redis, CNPG, rota, politicas).
+# Segredos (nextcloud-admin, nextcloud-db, nextcloud-redis) criados fora do Git: `make nextcloud-secrets`.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: nextcloud
+  namespace: argocd
+spec:
+  project: default
+  sources:
+    - repoURL: https://nextcloud.github.io/helm/
+      chart: nextcloud
+      targetRevision: 9.4.6
+      helm:
+        releaseName: nextcloud
+        valueFiles:
+          - $values/nextcloud/helm/values.yaml
+    - repoURL: git@github.com:guilhermelinosp/hellnet.git
+      targetRevision: main
+      ref: values
+    - repoURL: git@github.com:guilhermelinosp/hellnet.git
+      targetRevision: main
+      path: nextcloud
+      directory:
+        include: "*.yml"
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: nextcloud
+  syncPolicy:
+    automated:
+      prune: false
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=false
+      - ServerSideApply=true

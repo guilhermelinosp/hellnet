@@ -225,6 +225,8 @@ spec:
                   name: prometheus-rules-apiserver
               - configMap:
                   name: prometheus-rules-storage
+              - configMap:
+                  name: prometheus-rules-nextcloud
         - name: data
           persistentVolumeClaim:
             claimName: prometheus-data-lh

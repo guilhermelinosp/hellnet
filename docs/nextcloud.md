@@ -1,0 +1,35 @@
+# Hellnet Cloud (Nextcloud) - https://files.hellnet.com.br
+
+Namespace `nextcloud`. Argo CD Application `nextcloud` (chart oficial 9.4.6 / app 35.0.3-apache + `nextcloud/*.yml`). Sem prune.
+
+## Arquitetura (Fase A: so Longhorn, 1 no, 1 replica)
+Cliente -> Cloudflare/cloudflared ou LAN -> Gateway Cilium `kube-system/hellnet` (TLS wildcard cert-manager) -> HTTPRoute `nextcloud` -> Service `nextcloud:8080` -> Pod Nextcloud
+-> `nextcloud-db-rw` (CNPG, 1 instancia, PG 17.6) e `nextcloud-redis` (efemero, senha). Cron: CronJob do chart a cada 5 min.
+
+| PVC | Tamanho | Classe | Conteudo |
+|---|---|---|---|
+| nextcloud-data | 50Gi | longhorn-retain | /var/www/html/data |
+| nextcloud-config | 2Gi | longhorn-retain | /var/www/html (app + config.php) |
+| nextcloud-db-1 (CNPG) | 10Gi | longhorn-retain | PostgreSQL |
+| nextcloud-db-dumps | 5Gi | longhorn-retain | pg_dump a cada 6 h, retencao 7 dias |
+
+`longhorn-retain` (cluster-scoped, criada aqui) usa `reclaimPolicy: Retain`; a `longhorn` padrao usa Delete.
+
+## Instalacao
+1. `make nextcloud-secrets` (gera nextcloud-admin/db/redis; nunca imprime). Senha do admin: `kubectl -n nextcloud get secret nextcloud-admin -o jsonpath='{.data.password}' | base64 -d` (guarde num gerenciador; troque e habilite MFA no primeiro login).
+2. Merge no `main`; `kubectl apply -f argocd/applications/nextcloud.yaml` (bootstrap, como as demais).
+3. Apos Synced/Healthy: DNS `files` no Cloudflare/cloudflared (mesmo caminho dos demais `*.hellnet.com.br`).
+4. Apps: habilitar `twofactor_totp`; em Administracao > Compartilhamento exigir senha e expiracao em links publicos.
+
+## Backup e recuperacao
+- Banco: CronJob `nextcloud-db-dump` (pg_dump -Fc, consistente) -> PVC `nextcloud-db-dumps`.
+- Arquivos/config: Kopia (futuro) deve copiar `nextcloud-data`, `nextcloud-config` e `nextcloud-db-dumps`. **Longhorn sozinho nao e backup** (1 replica, 1 no, mesmo disco).
+- Politica alvo (Kopia): incremental 6 h, diario; retencao 7 diarios + 4 semanais; `kopia snapshot verify` periodico.
+- Restauracao: (1) `occ maintenance:mode --on`; (2) restaurar data+config do mesmo instante do dump; (3) `pg_restore --clean -d nextcloud <dump>` no `nextcloud-db-rw`; (4) `occ maintenance:data-fingerprint`, `occ files:scan --all`; (5) modo manutencao off. Banco e arquivos devem ser do mesmo ponto no tempo.
+- Nada disso foi testado ainda (ver pendencias).
+
+## Migracao futura para o TerraMaster D4-320 (nao implementada)
+1. Validar o hardware no Talos (serial dos discos, nao `/dev/sdX`); formatacao ext4 so com autorizacao.
+2. Criar PV `local` (node affinity no no, `Retain`) apontando para o ext4 do HDD 1 + PVC novo `nextcloud-data-local`.
+3. Manutencao on, parar o Deployment, copiar `data` (rsync -aHAX), trocar `persistence.nextcloudData.existingClaim` em `helm/values.yaml`, subir, `occ files:scan --all`, manutencao off. PVC antigo fica ate validar.
+4. HDD 2: repositorio Kopia. Testar reboot do no antes de confiar.
