@@ -12,7 +12,7 @@ spec:
   dependencies:
     - name: sync-failed
       eventSourceName: argocd-applications
-      eventName: applications
+      eventName: applications-sync
       filters:
         data:
           - path: body.status.operationState.phase
@@ -20,7 +20,7 @@ spec:
             value: ["Failed", "Error"]
     - name: degraded
       eventSourceName: argocd-applications
-      eventName: applications
+      eventName: applications-health
       filters:
         data:
           - path: body.status.health.status
