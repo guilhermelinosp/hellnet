@@ -74,7 +74,7 @@ cronjob:
   sidecar:
     resources:
       requests: {cpu: 100m, memory: 128Mi}
-      limits: {cpu: 500m, memory: 768Mi}   # cron.php usa PHP (memory_limit 512M); 256Mi gerava OOMKilled
+      limits: {cpu: "1", memory: 1536Mi}   # cron.php usa PHP (memory_limit 512M); 256Mi gerava OOMKilled. Piso 512Mi, folga proposital (64 GB RAM)
 persistence:
   enabled: true
   existingClaim: nextcloud-config
@@ -83,7 +83,7 @@ persistence:
     existingClaim: nextcloud-data
 resources:
   requests: {cpu: 500m, memory: 1Gi}
-  limits: {cpu: "2", memory: 2Gi}
+  limits: {cpu: "2", memory: 4Gi}
 startupProbe:
   enabled: true
   initialDelaySeconds: 30
