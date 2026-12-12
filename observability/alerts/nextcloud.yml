@@ -11,26 +11,30 @@ data:
       - name: nextcloud
         rules:
           - alert: NextcloudDown
-            expr: kube_deployment_status_replicas_available{namespace="nextcloud",deployment="nextcloud"} < 1
+            expr: kube_deployment_status_replicas_available{exported_namespace="nextcloud",deployment="nextcloud"} < 1
             for: 5m
             labels: {severity: critical}
           - alert: NextcloudPostgresDown
-            expr: kube_pod_status_ready{namespace="nextcloud",condition="true",pod=~"nextcloud-db-.*"} < 1
+            expr: kube_pod_status_ready{exported_namespace="nextcloud",condition="true",pod=~"nextcloud-db-.*"} < 1
             for: 5m
             labels: {severity: critical}
           - alert: NextcloudRedisDown
             expr: redis_up{namespace="nextcloud"} < 1 or absent(redis_up{namespace="nextcloud"})
             for: 5m
             labels: {severity: warning}
+          - alert: NextcloudPostgresMetricsDown
+            expr: cnpg_collector_up{namespace="nextcloud"} < 1 or absent(cnpg_collector_up{namespace="nextcloud"})
+            for: 5m
+            labels: {severity: warning}
           - alert: NextcloudCronNotRunning
-            expr: kube_pod_container_status_running{namespace="nextcloud",container="nextcloud-cron"} < 1 or absent(kube_pod_container_status_running{namespace="nextcloud",container="nextcloud-cron"})
+            expr: kube_pod_container_status_running{exported_namespace="nextcloud",container="nextcloud-cron"} < 1 or absent(kube_pod_container_status_running{exported_namespace="nextcloud",container="nextcloud-cron"})
             for: 10m
             labels: {severity: warning}
           - alert: NextcloudCronRestarting
-            expr: increase(kube_pod_container_status_restarts_total{namespace="nextcloud",container="nextcloud-cron"}[30m]) > 2
+            expr: increase(kube_pod_container_status_restarts_total{exported_namespace="nextcloud",container="nextcloud-cron"}[30m]) > 2
             labels: {severity: warning}
           - alert: NextcloudDbDumpStale
-            expr: time() - kube_cronjob_status_last_successful_time{namespace="nextcloud",cronjob="nextcloud-db-dump"} > 28800
+            expr: time() - kube_cronjob_status_last_successful_time{exported_namespace="nextcloud",cronjob="nextcloud-db-dump"} > 28800
             for: 15m
             labels: {severity: warning}
           # PVC 80%/90% ja coberto por PVCUsageHigh/PVCUsageCritical (observability/alerts/storage.yml, todos os PVCs).
