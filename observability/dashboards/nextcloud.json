@@ -620,7 +620,7 @@
    "title": "Logs (Loki)",
    "datasource": {
     "type": "loki",
-    "uid": "loki"
+    "uid": "P8E80F9AEF21F6940"
    },
    "gridPos": {
     "h": 10,
@@ -634,7 +634,7 @@
      "expr": "{namespace=\"nextcloud\"}",
      "datasource": {
       "type": "loki",
-      "uid": "loki"
+      "uid": "P8E80F9AEF21F6940"
      }
     }
    ],
