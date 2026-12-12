@@ -1,8 +1,20 @@
 admissionController:
   replicas: 1
+  initContainer:
+    resources:
+      limits: {cpu: 100m, memory: 512Mi}
+  container:
+    resources:
+      limits: {memory: 1Gi}
 backgroundController:
   replicas: 1
+  resources:
+    limits: {cpu: 500m, memory: 512Mi}
 cleanupController:
   replicas: 1
+  resources:
+    limits: {cpu: 500m, memory: 512Mi}
 reportsController:
   replicas: 1
+  resources:
+    limits: {cpu: 500m, memory: 512Mi}

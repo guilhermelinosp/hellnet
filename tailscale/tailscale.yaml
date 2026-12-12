@@ -108,7 +108,7 @@ items:
                 - { name: state, mountPath: /tmp/tailscale }  # identidade do no sobrevive a reinicios
               resources:
                 requests: { cpu: 20m, memory: 48Mi }
-                limits: { cpu: 300m, memory: 192Mi }
+                limits: { cpu: 300m, memory: 512Mi }
           volumes:
             - name: tmp
               emptyDir: {}

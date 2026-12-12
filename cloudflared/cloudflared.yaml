@@ -69,7 +69,7 @@ items:
                 periodSeconds: 20
               resources:
                 requests: { cpu: 20m, memory: 48Mi }
-                limits: { cpu: 300m, memory: 128Mi }
+                limits: { cpu: 300m, memory: 512Mi }
 
   # ---------------------------------------------------------------- isolamento de rede
   # Tudo negado por padrao no namespace.
