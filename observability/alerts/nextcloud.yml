@@ -22,13 +22,12 @@ data:
             expr: redis_up{namespace="nextcloud"} < 1 or absent(redis_up{namespace="nextcloud"})
             for: 5m
             labels: {severity: warning}
-          - alert: NextcloudCronFailing
-            expr: kube_job_status_failed{namespace="nextcloud",job_name=~"nextcloud-cron.*"} > 0
-            for: 15m
-            labels: {severity: warning}
-          - alert: NextcloudCronStale
-            expr: time() - kube_cronjob_status_last_successful_time{namespace="nextcloud",cronjob="nextcloud-cron"} > 1800
+          - alert: NextcloudCronNotRunning
+            expr: kube_pod_container_status_running{namespace="nextcloud",container="nextcloud-cron"} < 1 or absent(kube_pod_container_status_running{namespace="nextcloud",container="nextcloud-cron"})
             for: 10m
+            labels: {severity: warning}
+          - alert: NextcloudCronRestarting
+            expr: increase(kube_pod_container_status_restarts_total{namespace="nextcloud",container="nextcloud-cron"}[30m]) > 2
             labels: {severity: warning}
           - alert: NextcloudDbDumpStale
             expr: time() - kube_cronjob_status_last_successful_time{namespace="nextcloud",cronjob="nextcloud-db-dump"} > 28800
