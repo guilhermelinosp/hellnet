@@ -1,0 +1,64 @@
+# Hellnet Cloud - armazenamento (Fase A: Longhorn). Prune=false em tudo: apagar do Git nao apaga dados.
+# StorageClass propria com reclaimPolicy Retain: a StorageClass `longhorn` usa Delete (excluir o PVC apagaria o dado).
+# 1 replica = unico no (talos-rrj-bis); Longhorn sozinho NAO e backup (ver docs/nextcloud.md).
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: longhorn-retain
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false
+provisioner: driver.longhorn.io
+reclaimPolicy: Retain
+allowVolumeExpansion: true
+volumeBindingMode: Immediate
+parameters:
+  numberOfReplicas: "1"
+  staleReplicaTimeout: "30"
+  fsType: ext4
+  dataLocality: disabled
+  dataEngine: v1
+---
+# Dados dos usuarios (/var/www/html/data). Futuro: PV local no TerraMaster (docs/nextcloud.md, "Migracao").
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: nextcloud-data
+  namespace: nextcloud
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: longhorn-retain
+  resources:
+    requests:
+      storage: 50Gi
+---
+# Aplicacao + config.php (/var/www/html). Separado dos dados.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: nextcloud-config
+  namespace: nextcloud
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: longhorn-retain
+  resources:
+    requests:
+      storage: 2Gi
+---
+# Destino dos dumps do PostgreSQL (staging para o Kopia futuro).
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: nextcloud-db-dumps
+  namespace: nextcloud
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: longhorn-retain
+  resources:
+    requests:
+      storage: 5Gi

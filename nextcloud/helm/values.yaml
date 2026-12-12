@@ -1,0 +1,101 @@
+# Helm values do chart nextcloud/nextcloud 9.4.6 (app 35.0.3). Sem segredos: tudo via Secrets existentes.
+image:
+  repository: nextcloud
+  tag: 35.0.3-apache
+  pullPolicy: IfNotPresent
+replicaCount: 1
+strategy:
+  type: Recreate            # RWO: nunca dois pods com o mesmo volume
+nextcloud:
+  host: files.hellnet.com.br
+  existingSecret:           # Secret nextcloud-admin (username/password), criado fora do Git
+    enabled: true
+    secretName: nextcloud-admin
+    usernameKey: username
+    passwordKey: password
+  trustedDomains:
+    - files.hellnet.com.br
+  extraEnv:
+    - name: REDIS_HOST
+      value: nextcloud-redis
+    - name: REDIS_HOST_PORT
+      value: "6379"
+    - name: REDIS_HOST_PASSWORD
+      valueFrom:
+        secretKeyRef: {name: nextcloud-redis, key: password}
+    - name: OVERWRITEPROTOCOL
+      value: https
+    - name: OVERWRITEHOST
+      value: files.hellnet.com.br
+    - name: OVERWRITECLIURL
+      value: https://files.hellnet.com.br
+    # Gateway Cilium (Envoy) no mesmo no: confiar so nas redes de pod/servico, nao em todos.
+    - name: TRUSTED_PROXIES
+      value: "10.244.0.0/16 10.96.0.0/12"
+    - name: PHP_MEMORY_LIMIT
+      value: 512M
+    - name: PHP_UPLOAD_LIMIT
+      value: 16G
+  phpConfigs:
+    timeouts.ini: |
+      max_execution_time=3600
+      max_input_time=3600
+  configs:
+    hellnet.config.php: |-
+      <?php
+      $CONFIG = [
+        'default_phone_region' => 'BR',
+        'default_timezone' => 'America/Sao_Paulo',
+        'maintenance_window_start' => 5,
+        'filelocking.enabled' => true,
+        'auth.bruteforce.protection.enabled' => true,
+        'session_lifetime' => 86400,
+        'remember_login_cookie_lifetime' => 1296000,
+        'enforce_theme' => '',
+        'shareapi_enabled' => true,
+      ];
+internalDatabase:
+  enabled: false
+externalDatabase:
+  enabled: true
+  type: postgresql
+  host: nextcloud-db-rw:5432
+  existingSecret:
+    enabled: true
+    secretName: nextcloud-db
+    usernameKey: username
+    passwordKey: password
+  database: nextcloud
+redis:
+  enabled: false
+cronjob:
+  enabled: true
+  type: cronjob             # CronJob do Kubernetes, a cada 5 min, sem sobreposicao
+  cronjob:
+    schedule: "*/5 * * * *"
+    failedJobsHistoryLimit: 5
+    successfulJobsHistoryLimit: 2
+persistence:
+  enabled: true
+  existingClaim: nextcloud-config
+  nextcloudData:
+    enabled: true
+    existingClaim: nextcloud-data
+resources:
+  requests: {cpu: 500m, memory: 1Gi}
+  limits: {cpu: "2", memory: 2Gi}
+startupProbe:
+  enabled: true
+  initialDelaySeconds: 30
+  periodSeconds: 10
+  failureThreshold: 60
+livenessProbe:
+  enabled: true
+readinessProbe:
+  enabled: true
+service:
+  type: ClusterIP
+  port: 8080
+podSecurityContext:
+  fsGroup: 33
+  fsGroupChangePolicy: OnRootMismatch

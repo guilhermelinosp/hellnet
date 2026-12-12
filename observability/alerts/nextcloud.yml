@@ -1,0 +1,37 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: prometheus-rules-nextcloud
+  namespace: observability
+  labels:
+    app: prometheus
+data:
+  nextcloud.rules.yml: |
+    groups:
+      - name: nextcloud
+        rules:
+          - alert: NextcloudDown
+            expr: kube_deployment_status_replicas_available{namespace="nextcloud",deployment="nextcloud"} < 1
+            for: 5m
+            labels: {severity: critical}
+          - alert: NextcloudPostgresDown
+            expr: kube_pod_status_ready{namespace="nextcloud",condition="true",pod=~"nextcloud-db-.*"} < 1
+            for: 5m
+            labels: {severity: critical}
+          - alert: NextcloudRedisDown
+            expr: redis_up{namespace="nextcloud"} < 1 or absent(redis_up{namespace="nextcloud"})
+            for: 5m
+            labels: {severity: warning}
+          - alert: NextcloudCronFailing
+            expr: kube_job_status_failed{namespace="nextcloud",job_name=~"nextcloud-cron.*"} > 0
+            for: 15m
+            labels: {severity: warning}
+          - alert: NextcloudCronStale
+            expr: time() - kube_cronjob_status_last_successful_time{namespace="nextcloud",cronjob="nextcloud-cron"} > 1800
+            for: 10m
+            labels: {severity: warning}
+          - alert: NextcloudDbDumpStale
+            expr: time() - kube_cronjob_status_last_successful_time{namespace="nextcloud",cronjob="nextcloud-db-dump"} > 28800
+            for: 15m
+            labels: {severity: warning}
+          # PVC 80%/90% ja coberto por PVCUsageHigh/PVCUsageCritical (observability/alerts/storage.yml, todos os PVCs).

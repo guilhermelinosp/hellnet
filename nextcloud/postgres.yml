@@ -1,0 +1,83 @@
+# PostgreSQL do Nextcloud via CloudNativePG (operador ja instalado no ns tools). 1 instancia (no unico).
+# Credenciais: Secret nextcloud-db (basic-auth: username/password) criado fora do Git (`make nextcloud-secrets`).
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: nextcloud-db
+  namespace: nextcloud
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false
+spec:
+  instances: 1
+  imageName: ghcr.io/cloudnative-pg/postgresql:17.6
+  enableSuperuserAccess: false
+  primaryUpdateStrategy: unsupervised
+  postgresql:
+    parameters:
+      max_connections: "100"
+      shared_buffers: 128MB
+  bootstrap:
+    initdb:
+      database: nextcloud
+      owner: nextcloud
+      secret:
+        name: nextcloud-db
+  storage:
+    size: 10Gi
+    storageClass: longhorn-retain
+  resources:
+    requests: {cpu: 250m, memory: 512Mi}
+    limits: {cpu: "1", memory: 1Gi}
+  monitoring:
+    enablePodMonitor: false
+---
+# Dump logico a cada 6 h (consistente, pg_dump). Retencao: 7 dias (28 dumps) no PVC; Kopia leva isso para fora (docs).
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: nextcloud-db-dump
+  namespace: nextcloud
+spec:
+  schedule: "15 */6 * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      template:
+        metadata:
+          labels: {app: nextcloud-db-dump}
+        spec:
+          restartPolicy: Never
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 26
+            fsGroup: 26
+            seccompProfile: {type: RuntimeDefault}
+          containers:
+            - name: dump
+              image: ghcr.io/cloudnative-pg/postgresql:17.6
+              command: ["sh", "-ec"]
+              args:
+                - |
+                  f=/dumps/nextcloud-$(date -u +%Y%m%dT%H%M%SZ).dump
+                  pg_dump -h nextcloud-db-rw -U nextcloud -d nextcloud -Fc -f "$f.tmp"
+                  mv "$f.tmp" "$f"
+                  find /dumps -name 'nextcloud-*.dump' -mtime +7 -delete
+                  ls -l "$f"
+              env:
+                - name: PGPASSWORD
+                  valueFrom:
+                    secretKeyRef: {name: nextcloud-db, key: password}
+              resources:
+                requests: {cpu: 50m, memory: 64Mi}
+                limits: {cpu: 500m, memory: 256Mi}
+              securityContext:
+                allowPrivilegeEscalation: false
+                capabilities: {drop: [ALL]}
+              volumeMounts:
+                - {name: dumps, mountPath: /dumps}
+          volumes:
+            - name: dumps
+              persistentVolumeClaim: {claimName: nextcloud-db-dumps}
