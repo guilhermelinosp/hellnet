@@ -70,11 +70,11 @@ redis:
   enabled: false
 cronjob:
   enabled: true
-  type: cronjob             # CronJob do Kubernetes, a cada 5 min, sem sobreposicao
-  cronjob:
-    schedule: "*/5 * * * *"
-    failedJobsHistoryLimit: 5
-    successfulJobsHistoryLimit: 2
+  type: sidecar             # crond no pod do Nextcloud (roda cron.php como www-data a cada 5 min); o CronJob do chart roda como root e falha no config.php (uid 33)
+  sidecar:
+    resources:
+      requests: {cpu: 100m, memory: 128Mi}
+      limits: {cpu: 500m, memory: 256Mi}
 persistence:
   enabled: true
   existingClaim: nextcloud-config
