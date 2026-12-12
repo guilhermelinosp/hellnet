@@ -27,3 +27,8 @@ capabilities:
 # Persistencia do storage do Kubescape em Longhorn (dados sao cache de scan, regenerados pelo operador)
 persistence:
   storageClass: longhorn
+
+# limite de memoria minimo 512Mi (regra do cluster: evitar OOMKilled; node com 64 GB)
+operator:
+  resources:
+    limits: {cpu: 500m, memory: 1Gi}

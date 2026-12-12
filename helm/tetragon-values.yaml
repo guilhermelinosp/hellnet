@@ -5,3 +5,5 @@ tetragon:
 tetragonOperator:
   prometheus:
     enabled: true
+  resources:
+    limits: {cpu: 500m, memory: 512Mi}

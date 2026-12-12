@@ -10,9 +10,9 @@ updater:
   enabled: true
   resources:
     requests: {cpu: 20m, memory: 64Mi}
-    limits: {cpu: 500m, memory: 256Mi}
+    limits: {cpu: 500m, memory: 512Mi}
 admissionController:
   enabled: true
   resources:
     requests: {cpu: 20m, memory: 64Mi}
-    limits: {cpu: 500m, memory: 256Mi}
+    limits: {cpu: 500m, memory: 512Mi}

@@ -153,7 +153,7 @@ items:
                   memory: 32Mi
                 limits:
                   cpu: 200m
-                  memory: 128Mi
+                  memory: 512Mi
               volumeMounts:
                 - mountPath: /usr/share/nginx/html
                   name: site
