@@ -1,5 +1,7 @@
 # Hellnet Cloud (Nextcloud) - https://files.hellnet.com.br
 
+Decisao e arquitetura completas: `docs/adr/0002-hellnet-cloud-nextcloud.md`. O Secret `nextcloud-admin` guarda so a senha inicial do admin (o chart o referencia no Deployment; nao apagar).
+
 Namespace `nextcloud`. Argo CD Application `nextcloud` (chart oficial 9.4.6 / app 35.0.3-apache + `nextcloud/*.yml`). Sem prune.
 
 ## Arquitetura (Fase A: so Longhorn, 1 no, 1 replica)
