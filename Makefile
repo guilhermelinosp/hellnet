@@ -95,6 +95,7 @@ observability-dashboards:  ## namespace privileged (Talos PodSecurity) e ConfigM
 		--from-file=node-exporter-full.json=observability/dashboards/node-exporter-full.json \
 		--from-file=claude-code-metrics.json=observability/dashboards/claude-code-metrics.json \
 		--from-file=keycloak.json=observability/dashboards/keycloak.json \
+		--from-file=nextcloud.json=observability/dashboards/nextcloud.json \
 		--dry-run=client -o yaml | kubectl apply --server-side --force-conflicts -f -
 	@kubectl rollout restart deployment/grafana -n observability
 	@kubectl rollout status deployment/grafana -n observability --timeout=180s
