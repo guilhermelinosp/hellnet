@@ -1,4 +1,4 @@
-# api.hellnet.com.br -> Kong (Gateway compartilhado; DNS curinga e VIP so alcancaveis pela LAN/Tailscale, nada publico).
+# gateway.hellnet.com.br -> Kong (Gateway compartilhado; DNS curinga e VIP so alcancaveis pela LAN/Tailscale, nada publico).
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
 metadata:
@@ -7,7 +7,7 @@ metadata:
 spec:
   parentRefs:
     - {name: hellnet, namespace: kube-system, sectionName: https}
-  hostnames: ["api.hellnet.com.br"]
+  hostnames: ["gateway.hellnet.com.br"]
   rules:
     - matches:
         - path: {type: PathPrefix, value: /}
