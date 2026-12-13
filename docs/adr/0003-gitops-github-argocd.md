@@ -12,7 +12,7 @@ GitHub `main` -> poll ~3 min -> `argocd-repo-server` -> `argocd-application-cont
 4. Sem webhook: `argocd.hellnet.com.br` resolve para 192.168.1.254 (LAN) e o GitHub nao alcanca (ping 502 testado). Publicar `/api/webhook` exige hostname no tunel cloudflared, hoje sem nenhum: decisao de superficie de ataque, nao tomada.
 5. Image Updater: o CR `fast` (so no cluster) referencia `fast-platform`, `fast-sockets` e `fast-listeners`, que nao existem; fica ocioso (`0 application(s)`).
 
-## Pendencias
-- Decidir o webhook (hostname publico so para `/api/webhook`, ou manter poll).
-- Criar as Applications `fast-*` ou remover o CR `fast`.
-- Decidir se desliga `users.anonymous.enabled` (exige login na UI).
+## Decisoes finais (2026-12-12, delegadas pelo usuario: "tome a melhor decisao")
+- Acesso anonimo: MANTIDO, somente leitura. Desligar quebraria o uso sem login na UI; o risco restante (listar apps na LAN) e baixo. Reavaliar se o Argo sair da LAN ou ganhar SSO.
+- Webhook GitHub: NAO criar. Expor o Argo na internet pesa mais que ~3 min de latencia de sync; coerente com o tunel cloudflared sem hostnames publicos. Reabrir so se o poll virar problema (alternativa sem exposicao: reduzir `timeout.reconciliation`).
+- CR `fast` do Image Updater: MANTIDO ocioso ate as Applications `fast-*` existirem; remover se o plano mudar.
