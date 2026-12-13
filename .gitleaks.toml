@@ -7,3 +7,15 @@ useDefault = true
 description = "checksum do chart SILO em tools/minio.yml"
 paths = ['''tools/minio\.yml''']
 regexes = ['''checksum/(secrets|config): [0-9a-f]{64}''']
+
+# Falso positivo: o mesmo checksum do chart SILO no historico, quando o arquivo se chamava tools/minio-silo.yml.
+[[allowlists]]
+description = "checksum do chart SILO em tools/minio-silo.yml (historico)"
+paths = ['''tools/minio-silo\.yml''']
+regexes = ['''checksum/(secrets|config): [0-9a-f]{64}''']
+
+# Falso positivo: o Makefile passa usuario e senha por variavel de shell ($$u:$$var), sem literal.
+[[allowlists]]
+description = "curl -u com variaveis de shell no Makefile"
+paths = ['''Makefile''']
+regexes = ['''-u "\$\$[A-Za-z_]+:\$\$[A-Za-z_]+"''']

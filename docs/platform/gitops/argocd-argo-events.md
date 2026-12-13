@@ -8,7 +8,7 @@ Tudo vive no namespace `argocd`: o Argo CD, o Argo Rollouts e o Argo Events. O A
 
 ```
                  Git (hellnet, main)
-                        |  poll ~3 min (sem webhook: nada exposto)
+                        |  webhook push (GitHub -> argocd.hellnet.com.br/api/webhook) + poll ~3 min de reserva
                         v
  argocd-repo-server --> argocd-application-controller --> cluster (Applications: identity, nextcloud,
         ^                     |  ^                            observability, tools, kube-state-metrics, argo-events)
@@ -86,3 +86,11 @@ A pasta `argo-events/` e sincronizada pelo Argo (apps de pasta). O manifesto da 
 - O e-mail depende do SMTP da Hostinger (limite de envios por hora): por isso o agrupamento por alerta e o `repeat_interval` de 12 h. Se o SMTP cair, o alerta continua visivel no Alertmanager e no Grafana.
 - Ate 2026-12-12 a configuracao de e-mail existia so no cluster (aplicada por patch manual) e o Git tinha um receiver sem destino; agora o Git e a fonte e o estado vivo coincide.
 - O filtro `Degraded` dispara em toda atualizacao de Application Degraded (limitado a 1 alerta/min pelo `rateLimit`).
+
+## Integracao com o GitHub (2026-12-12)
+
+- **Webhook** `push` do repo para `https://argocd.hellnet.com.br/api/webhook`, assinado com `webhook.github.secret` (guardado so no Secret `argocd-secret` e no hook; nao esta no Git). Sync em segundos em vez de ate ~3 min.
+- **CI** `.github/workflows/validate.yml`: `manifests` (kubeconform -strict) e `secrets` (gitleaks sobre o historico, com `.gitleaks.toml`). Rodam em PR e em `main`.
+- **Protecao de `main`**: PR obrigatorio e checks `manifests` e `secrets` verdes. O dono do repo (admin) pode contornar; sem force-push nem delecao.
+- **RBAC**: `argocd-rbac-cm` `policy.default` passou de `role:admin` para `role:readonly` (patch vivo, nao esta no Git: `argocd/argocd.yml` e o manifesto upstream). Nao ha SSO/Dex configurado; a conta local `admin` mantem `role:admin` pela politica embutida.
+- **Image Updater**: o CR `fast` (so no cluster) referencia as Applications `fast-platform`, `fast-sockets` e `fast-listeners`, que ainda nao existem; por isso o log mostra `0 application(s)`. Fica ocioso ate elas serem criadas.
