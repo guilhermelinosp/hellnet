@@ -16,7 +16,7 @@ data:
     message: "{{.app.metadata.name}}: sincronizando"
     github:
       repoURLPath: "{{if .app.spec.source}}{{.app.spec.source.repoURL}}{{else}}{{(index .app.spec.sources (sub (len .app.spec.sources) 1)).repoURL}}{{end}}"
-      revisionPath: "{{if .app.status.operationState.syncResult.revision}}{{.app.status.operationState.syncResult.revision}}{{else}}{{index .app.status.operationState.syncResult.revisions (sub (len .app.status.operationState.syncResult.revisions) 1)}}{{end}}"
+      revisionPath: "{{if .app.status.sync.revision}}{{.app.status.sync.revision}}{{else}}{{index .app.status.sync.revisions (sub (len .app.status.sync.revisions) 1)}}{{end}}"
       status:
         state: pending
         label: "argocd/{{.app.metadata.name}}"
