@@ -16,3 +16,5 @@ GitHub `main` -> poll ~3 min -> `argocd-repo-server` -> `argocd-application-cont
 - Acesso anonimo: MANTIDO, somente leitura. Desligar quebraria o uso sem login na UI; o risco restante (listar apps na LAN) e baixo. Reavaliar se o Argo sair da LAN ou ganhar SSO.
 - Webhook GitHub: NAO criar. Expor o Argo na internet pesa mais que ~3 min de latencia de sync; coerente com o tunel cloudflared sem hostnames publicos. Reabrir so se o poll virar problema (alternativa sem exposicao: reduzir `timeout.reconciliation`).
 - CR `fast` do Image Updater: MANTIDO ocioso ate as Applications `fast-*` existirem; remover se o plano mudar.
+
+Ver tambem o ADR-0004 (Argo CD no cluster) e as correcoes do Notifications (commit status verificado em 2026-12-13).

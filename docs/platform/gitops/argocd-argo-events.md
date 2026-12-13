@@ -94,3 +94,14 @@ A pasta `argocd/events/` e sincronizada pelo Argo (apps de pasta). O manifesto d
 - **Protecao de `main`**: PR obrigatorio e checks `manifests` e `secrets` verdes. O dono do repo (admin) pode contornar; sem force-push nem delecao.
 - **RBAC**: `argocd-rbac-cm` `policy.default` passou de `role:admin` para `role:readonly` (patch vivo, nao esta no Git: `argocd/argocd.yml` e o manifesto upstream). Nao ha SSO/Dex configurado; a conta local `admin` mantem `role:admin` pela politica embutida.
 - **Image Updater**: o CR `fast` (so no cluster) referencia as Applications `fast-platform`, `fast-sockets` e `fast-listeners`, que ainda nao existem; por isso o log mostra `0 application(s)`. Fica ocioso ate elas serem criadas.
+
+## Notificacoes para o GitHub (verificado em 2026-12-13)
+
+`argocd/notifications.yaml` (ConfigMap `argocd-notifications-cm`, aplicado com `make argocd-notifications` ou `kubectl apply`):
+- **Servico** `github`: GitHub App `hellnet-actions` (`statuses: write`); `appID` 4932742, `installationID` 192246454; chave no Secret `argocd-notifications-secret` (`github-privateKey`), fora do Git.
+- **Assinatura global** (`subscriptions`): todas as Applications, gatilhos `on-sync-running`, `on-deployed`, `on-sync-failed`, `on-health-degraded`. Nao ha annotation `subscribe` nas Applications.
+- **Templates** `gh-pending|success|failure`: o repo e lido de `spec.source` ou, em apps multi-source, da ultima fonte; a revisao vem de `syncResult.revision(s)` (`status.sync.revision(s)` no `pending`, pois `syncResult` ainda nao existe durante o sync). Contexto do status: `argocd/<app>`.
+- **Verificado:** a API do GitHub mostra `argocd/<app>=success` no commit sincronizado das 7 apps.
+- **Cuidados:** (1) o Notifications grava `notified.notifications.argoproj.io` mesmo se o envio falhar; para reenviar, `kubectl -n argocd annotate application <app> notified.notifications.argoproj.io-`. (2) Se der 404 em `/app/installations/<id>/access_tokens`, a instalacao do App foi removida: reinstalar e atualizar o `installationID`.
+
+Decisao e historico completos: `docs/adr/0004-argocd-no-cluster.md`.
