@@ -131,7 +131,7 @@ spec:
             value: /realms/master
         - path:
             type: PathPrefix
-            value: /realms/demo
+            value: /realms/hellnet-iam
         - path:
             type: PathPrefix
             value: /resources
