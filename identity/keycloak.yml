@@ -131,9 +131,6 @@ spec:
             value: /realms/master
         - path:
             type: PathPrefix
-            value: /realms/hellnet-iam
-        - path:
-            type: PathPrefix
             value: /resources
         - path:
             type: Exact
