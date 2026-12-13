@@ -1,0 +1,134 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: iam-system
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
+---
+# Kong Gateway OSS 3.9.5 (imagem oficial, fixada por digest), DB-less. A Admin API escuta so em 127.0.0.1 dentro do
+# pod e NAO ha Service para ela. Kong nao valida JWT (o plugin jwt OSS nao tem JWKS): quem valida e a API em Go.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: kong-declarative
+  namespace: iam-system
+data:
+  kong.yml: |
+    _format_version: "3.0"
+    _transform: true
+
+    # Kong Gateway OSS 3.9.5, DB-less. A validacao do JWT e a autorizacao ficam no Go (hellnet-lib-auth);
+    # o Kong faz roteamento, rate limiting, CORS, correlation id, limite de body e logging.
+    services:
+      - name: iam-reference-api
+        url: http://iam-reference-api.iam-system.svc:8080
+        connect_timeout: 3000
+        read_timeout: 15000
+        write_timeout: 15000
+        retries: 1
+        routes:
+          - name: demo-public
+            paths: ["/v1/demo/public"]
+            methods: ["GET", "OPTIONS"]
+            strip_path: false
+            plugins:
+              - name: rate-limiting      # rota anonima: limite mais baixo
+                config: {minute: 20, policy: local, limit_by: ip, fault_tolerant: true, hide_client_headers: false}
+          - name: demo-protected
+            paths: ["/v1/demo/protected"]
+            methods: ["GET", "OPTIONS"]
+            strip_path: false
+          - name: demo-admin
+            paths: ["/v1/demo/admin"]
+            methods: ["GET", "OPTIONS"]
+            strip_path: false
+          - name: demo-permissions
+            paths: ["/v1/demo/permissions"]
+            methods: ["GET", "OPTIONS"]
+            strip_path: false
+          - name: me
+            paths: ["/v1/me"]
+            methods: ["GET", "OPTIONS"]
+            strip_path: false
+
+    plugins:
+      - name: correlation-id
+        config: {header_name: X-Request-Id, generator: uuid, echo_downstream: true}
+      - name: request-size-limiting
+        config: {allowed_payload_size: 1, size_unit: megabytes}
+      - name: cors
+        config:
+          origins: ["https://app.hellnet.com.br"]   # apps nativas nao usam CORS; so um SPA futuro
+          methods: ["GET", "OPTIONS"]
+          headers: ["Authorization", "Content-Type", "X-Request-Id"]
+          exposed_headers: ["X-Request-Id"]
+          credentials: false
+          max_age: 600
+      - name: rate-limiting           # limite geral por IP
+        config: {minute: 120, policy: local, limit_by: ip, fault_tolerant: true}
+      - name: file-log                # log de requisicoes em stdout (coletado pelo Alloy no cluster); nao registra Authorization
+        config: {path: /dev/stdout, reopen: false}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: kong
+  namespace: iam-system
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: kong}
+  template:
+    metadata:
+      labels: {app: kong}
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: kong
+          image: kong/kong:3.9.5@sha256:4bbd3148c708da48a8495bc75d86b4863e62ca056b9f22d6ff52e982a2446da1
+          env:
+            - {name: KONG_DATABASE, value: "off"}
+            - {name: KONG_DECLARATIVE_CONFIG, value: /kong/kong.yml}
+            - {name: KONG_PREFIX, value: /tmp/kong}
+            - {name: KONG_PROXY_LISTEN, value: "0.0.0.0:8000"}
+            - {name: KONG_ADMIN_LISTEN, value: "127.0.0.1:8001"}
+            - {name: KONG_PROXY_ACCESS_LOG, value: /dev/stdout}
+            - {name: KONG_PROXY_ERROR_LOG, value: /dev/stderr}
+            - {name: KONG_ADMIN_ACCESS_LOG, value: /dev/stdout}
+            - {name: KONG_ADMIN_ERROR_LOG, value: /dev/stderr}
+            - {name: KONG_NGINX_WORKER_PROCESSES, value: "2"}
+            # atras do Gateway Cilium: confia no X-Forwarded-For do Gateway para o rate limit por IP
+            - {name: KONG_TRUSTED_IPS, value: "0.0.0.0/0,::/0"}
+            - {name: KONG_REAL_IP_HEADER, value: X-Forwarded-For}
+          ports:
+            - {name: proxy, containerPort: 8000}
+          readinessProbe:
+            exec: {command: ["kong", "health"]}
+            periodSeconds: 10
+          resources:
+            requests: {cpu: 100m, memory: 256Mi}
+            limits: {cpu: "2", memory: 1Gi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
+          volumeMounts:
+            - {name: config, mountPath: /kong, readOnly: true}
+            - {name: tmp, mountPath: /tmp}
+      volumes:
+        - name: config
+          configMap: {name: kong-declarative}
+        - name: tmp
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: kong
+  namespace: iam-system
+spec:
+  selector: {app: kong}
+  ports:
+    - {name: proxy, port: 8000, targetPort: proxy}
