@@ -25,8 +25,8 @@ spec:
           command: [sh, -ec]
           args:
             - |
-              mkdir -p /work && tar xzf /src/src.tgz -C /work
-              cd /work/hellnet-iam-reference-api
+              mkdir -p /tmp/work && tar xzf /src/src.tgz -C /tmp/work
+              cd /tmp/work/hellnet-iam-reference-api
               CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/api ./cmd/api
           env:
             - {name: HOME, value: /tmp}
