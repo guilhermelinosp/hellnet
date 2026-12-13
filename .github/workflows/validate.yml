@@ -1,0 +1,45 @@
+name: validate
+
+# Valida o que o Argo CD vai sincronizar a partir de main: schemas Kubernetes
+# (kubeconform) e segredos vazados (gitleaks). Nao acessa o cluster.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: validate-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  manifests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Instalar kubeconform
+        run: |
+          curl -fsSL https://github.com/yannh/kubeconform/releases/download/v0.6.7/kubeconform-linux-amd64.tar.gz \
+            | tar -xz kubeconform
+          sudo mv kubeconform /usr/local/bin/
+      - name: kubeconform
+        run: |
+          git ls-files '*.yml' '*.yaml' \
+            | grep -v -E '^(argocd/argocd\.yml|helm/|talos/|docs/|observability/tests/)|values|kustomization|\.gitleaks' \
+            | xargs kubeconform -summary -strict -ignore-missing-schemas -skip CustomResourceDefinition
+
+  secrets:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: gitleaks
+        run: |
+          curl -fsSL https://github.com/gitleaks/gitleaks/releases/download/v8.21.2/gitleaks_8.21.2_linux_x64.tar.gz \
+            | tar -xz gitleaks
+          ./gitleaks detect --source . --config .gitleaks.toml --redact --no-banner
