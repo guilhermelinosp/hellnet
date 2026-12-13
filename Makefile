@@ -109,7 +109,7 @@ argocd:  ## instala Argo CD
 	@kubectl patch configmap argocd-cm -n argocd --type merge \
 		-p '{"data":{"users.anonymous.enabled":"true"}}'
 	@kubectl patch configmap argocd-rbac-cm -n argocd --type merge \
-		-p '{"data":{"policy.default":"role:admin"}}'
+		-p '{"data":{"policy.default":"role:readonly"}}'
 	@kubectl rollout restart deployment/argocd-server -n argocd
 	@kubectl rollout status deployment/argocd-server -n argocd --timeout=180s
 	@kubectl rollout status deployment/argocd-repo-server -n argocd --timeout=180s

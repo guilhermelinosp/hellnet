@@ -8,11 +8,11 @@ GitHub `main` -> poll ~3 min -> `argocd-repo-server` -> `argocd-application-cont
 ## Decisoes
 1. CI `validate` (PR #48): kubeconform `-strict` e gitleaks 8.30.1, jobs `manifests` e `secrets`. Versao do gitleaks fixada igual a local: a 8.21.2 reportava um leak a mais.
 2. `main` protegida: PR obrigatorio (0 aprovacoes), checks `manifests` e `secrets`, sem force-push nem delecao, `enforce_admins=false`.
-3. RBAC: `policy.default` = `role:readonly` (patch vivo; nao esta no Git porque `argocd/argocd.yml` e o manifesto upstream). Sem Dex/SSO; a conta local `admin` segue admin.
+3. RBAC: `policy.default` = `role:readonly`, aplicado no cluster e no alvo `make argocd` (o Makefile aplica o patch sobre o manifesto upstream). Achado: `users.anonymous.enabled=true` continua ligado, entao acesso anonimo e somente leitura (lista apps; sync anonimo da 403). Antes era admin para qualquer um na LAN. Sem Dex/SSO; a conta local `admin` segue admin. Desligar o acesso anonimo exige login na UI: decisao pendente.
 4. Sem webhook: `argocd.hellnet.com.br` resolve para 192.168.1.254 (LAN) e o GitHub nao alcanca (ping 502 testado). Publicar `/api/webhook` exige hostname no tunel cloudflared, hoje sem nenhum: decisao de superficie de ataque, nao tomada.
 5. Image Updater: o CR `fast` (so no cluster) referencia `fast-platform`, `fast-sockets` e `fast-listeners`, que nao existem; fica ocioso (`0 application(s)`).
 
 ## Pendencias
 - Decidir o webhook (hostname publico so para `/api/webhook`, ou manter poll).
 - Criar as Applications `fast-*` ou remover o CR `fast`.
-- Versionar o patch de RBAC (overlay kustomize sobre o upstream).
+- Decidir se desliga `users.anonymous.enabled` (exige login na UI).
