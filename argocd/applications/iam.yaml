@@ -1,0 +1,24 @@
+# Argo CD Application: demo IAM (Kong OSS + API de referencia em Go) - ns iam-system. O realm hellnet-iam vive em
+# identity/realm-hellnet-iam.yml (Application identity). prune=false: nada e apagado automaticamente.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: iam
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: git@github.com:guilhermelinosp/hellnet.git
+    targetRevision: main
+    path: iam
+    directory:
+      include: "*.yml"
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: iam-system
+  syncPolicy:
+    automated:
+      prune: false
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
