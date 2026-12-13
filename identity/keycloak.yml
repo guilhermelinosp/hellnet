@@ -196,6 +196,15 @@ spec:
     - fromEndpoints:
         - matchLabels:
             app: keycloak
+    # API de referencia (iam-system) busca o JWKS do realm hellnet-iam pelo Service interno
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: iam-system
+            app: iam-reference-api
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
 ---
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
