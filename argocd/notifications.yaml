@@ -1,6 +1,6 @@
 # Argo CD Notifications -> GitHub (commit status no commit do hellnet-gitops que foi sincronizado).
 # Credencial: GitHub App hellnet-actions (statuses: write), chave no secret argocd-notifications-secret (key github-privateKey),
-# criada por `make argocd-notifications`. Quem se inscreve e a Application (annotation notifications.argoproj.io/subscribe.<gatilho>.github).
+# criada por `make argocd-notifications`. Quem se inscreve: assinatura GLOBAL abaixo (subscriptions) para todas as Applications; sem ela nada dispara, pois nenhuma Application tem annotation de subscribe.
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -39,6 +39,10 @@ data:
         state: failure
         label: "argocd/{{.app.metadata.name}}"
         targetURL: "https://argocd.hellnet.com.br/applications/{{.app.metadata.name}}"
+
+  subscriptions: |
+    - recipients: [github]
+      triggers: [on-sync-running, on-deployed, on-sync-failed, on-health-degraded]
 
   trigger.on-sync-running: |
     - when: app.status.operationState != nil && app.status.operationState.phase in ['Running']
