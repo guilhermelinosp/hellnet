@@ -9,7 +9,7 @@ metadata:
 data:
   service.github: |
     appID: "4932742"
-    installationID: "161432059"
+    installationID: "192246454"
     privateKey: $github-privateKey
 
   template.gh-pending: |
