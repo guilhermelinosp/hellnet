@@ -33,7 +33,7 @@ Tudo vive no namespace `argocd`: o Argo CD, o Argo Rollouts e o Argo Events. O A
 
 | De | Para | Como | Para que |
 |---|---|---|---|
-| Argo CD | Argo Events | Application `argo-events` (chart `argo-events` 2.4.28 + `argo-events/` do Git) | Controller, EventBus e recursos de evento versionados no Git |
+| Argo CD | Argo Events | Application `argo-events` (chart `argo-events` 2.4.28 + `argocd/events/` do Git) | Controller, EventBus e recursos de evento versionados no Git |
 | Argo Events | Argo CD | EventSource `resource` observa as Applications (ServiceAccount `argo-events-argocd-watcher`, so get/list/watch) | Reagir na hora a falha de sync e a Degraded |
 | Argo Events | Alertmanager | Sensor com gatilho HTTP para `alertmanager.observability.svc:9093/api/v2/alerts` | Alerta imediato, sem esperar o `for` do Prometheus |
 | Prometheus | Argo CD e Argo Events | job `argocd` (porta `metrics` dos Services; o dex nao expoe metricas e fica de fora) e anotacoes `prometheus.io/*` no pod do controller do Argo Events | Estado persistente e saude dos componentes |
@@ -50,22 +50,22 @@ O caminho classico (GitHub chama um EventSource `github`/`webhook`, o Sensor dis
 
 | Arquivo | Conteudo |
 |---|---|
-| `argocd/applications/argo-events.yaml` | Application (chart + pasta `argo-events/`), valuesObject com as anotacoes de metricas. Aplicada a mao: `make argo-events` |
-| `argo-events/eventbus.yml` | EventBus `default` (NATS nativo, 3 replicas) |
-| `argo-events/rbac.yml` | ServiceAccount + Role + RoleBinding do EventSource |
-| `argo-events/eventsource.yml` | EventSource `argocd-applications` |
-| `argo-events/sensor.yml` | Sensor `argocd-applications` (2 gatilhos) |
+| `argocd/applications/argo-events.yaml` | Application (chart + pasta `argocd/events/`), valuesObject com as anotacoes de metricas. Aplicada a mao: `make argo-events` |
+| `argocd/events/eventbus.yml` | EventBus `default` (NATS nativo, 3 replicas) |
+| `argocd/events/rbac.yml` | ServiceAccount + Role + RoleBinding do EventSource |
+| `argocd/events/eventsource.yml` | EventSource `argocd-applications` |
+| `argocd/events/sensor.yml` | Sensor `argocd-applications` (2 gatilhos) |
 | `observability/prometheus.yml` | job `argocd` e montagem do ConfigMap de regras |
 | `observability/alerts/argocd.yml` | Regras de alerta |
 | `observability/tests/alerts_test.yml` | Teste unitario das regras (promtool) |
 
-A pasta `argo-events/` e sincronizada pelo Argo (apps de pasta). O manifesto da Application em `argocd/applications/` **nao** e: mudancas nele exigem `kubectl apply -f` (ou `make argo-events`).
+A pasta `argocd/events/` e sincronizada pelo Argo (apps de pasta). O manifesto da Application em `argocd/applications/` **nao** e: mudancas nele exigem `kubectl apply -f` (ou `make argo-events`).
 
 ## 5. Operacao
 
 - **Ver o fluxo:** `kubectl -n argocd get eventsource,sensor`; logs: `kubectl -n argocd logs -l eventsource-name=argocd-applications` e `-l sensor-name=argocd-applications`.
 - **Ver os alertas:** Alertmanager (`alertmanager.observability.svc:9093`) e a lista de alertas do Grafana. O Alertmanager envia **e-mail** (SMTP da Hostinger, `contato@hellnet.com.br` -> o dono), agrupado por alerta, repetindo a cada 12 h; a configuracao esta no Git (`observability/alertmanager.yml`) e a senha no Secret `smtp-contato`. Isso inclui os alertas do Argo Events.
-- **Novo EventSource/Sensor:** colocar o YAML em `argo-events/`, merge em `main`; o Argo aplica. Gatilhos que mexem no cluster precisam de ServiceAccount propria com permissao minima.
+- **Novo EventSource/Sensor:** colocar o YAML em `argocd/events/`, merge em `main`; o Argo aplica. Gatilhos que mexem no cluster precisam de ServiceAccount propria com permissao minima.
 - **Ordem de upgrade do Argo Events:** mudar `targetRevision` na Application e reaplicar. Os CRDs ficam no cluster mesmo se o chart sair.
 - **Recuperar o EventBus:** se os pods do NATS cairem (por exemplo, apos queda do no), o controller os recria; eventos publicados durante a queda podem ser perdidos (uso aqui: alertas, aceitavel).
 
