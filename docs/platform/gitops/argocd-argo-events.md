@@ -8,7 +8,7 @@ Tudo vive no namespace `argocd`: o Argo CD, o Argo Rollouts e o Argo Events. O A
 
 ```
                  Git (hellnet, main)
-                        |  webhook push (GitHub -> argocd.hellnet.com.br/api/webhook) + poll ~3 min de reserva
+                        |  poll ~3 min (sem webhook: nada exposto)
                         v
  argocd-repo-server --> argocd-application-controller --> cluster (Applications: identity, nextcloud,
         ^                     |  ^                            observability, tools, kube-state-metrics, argo-events)
@@ -89,7 +89,7 @@ A pasta `argo-events/` e sincronizada pelo Argo (apps de pasta). O manifesto da 
 
 ## Integracao com o GitHub (2026-12-12)
 
-- **Webhook** `push` do repo para `https://argocd.hellnet.com.br/api/webhook`, assinado com `webhook.github.secret` (guardado so no Secret `argocd-secret` e no hook; nao esta no Git). Sync em segundos em vez de ate ~3 min.
+- **Webhook**: NAO configurado. Testado em 2026-12-12: `argocd.hellnet.com.br` resolve para 192.168.1.254 (LAN), entao o GitHub nao alcanca (ping 502 "failed to connect to host"); o hook de teste foi removido. Para ativar e preciso publicar so `/api/webhook` por um hostname do tunel cloudflared (hoje nenhum e publicado; decisao de superficie de ataque) e criar o hook `push` com o segredo `webhook.github.secret` do `argocd-secret`. Ate la o sync vem do poll de ~3 min.
 - **CI** `.github/workflows/validate.yml`: `manifests` (kubeconform -strict) e `secrets` (gitleaks sobre o historico, com `.gitleaks.toml`). Rodam em PR e em `main`.
 - **Protecao de `main`**: PR obrigatorio e checks `manifests` e `secrets` verdes. O dono do repo (admin) pode contornar; sem force-push nem delecao.
 - **RBAC**: `argocd-rbac-cm` `policy.default` passou de `role:admin` para `role:readonly` (patch vivo, nao esta no Git: `argocd/argocd.yml` e o manifesto upstream). Nao ha SSO/Dex configurado; a conta local `admin` mantem `role:admin` pela politica embutida.
