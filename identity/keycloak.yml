@@ -102,10 +102,12 @@ spec:
       targetPort: 9000
 ---
 # Rotas no Gateway "hellnet" (TLS pelo certificado curinga *.hellnet.com.br, DNS curinga ja aponta para o VIP).
-# auth.hellnet.com.br: so o necessario para os clientes (OIDC do realm hellnet e os assets da tela de login) e
-# o OIDC do realm master (/realms/master), porque o console de administracao, mesmo servido em outro hostname,
-# autentica contra este (authServerUrl): sem isso a pagina do console fica em branco (404 em
-# /realms/master/protocol/openid-connect/3p-cookies/step1.html). O console (/admin) e a Admin API NAO tem rota aqui.
+# auth.hellnet.com.br: o realm hellnet NAO tem rota publica (os clientes falam so com a API da Hellnet em
+# gateway.hellnet.com.br/identity/v1, via Kong -> extensao hellnet-identity). Esta rota direta so serve o OIDC do realm
+# master (/realms/master), porque o console de
+# administracao, mesmo servido em outro hostname, autentica contra este (authServerUrl): sem isso a pagina do console
+# fica em branco (404 em /realms/master/protocol/openid-connect/3p-cookies/step1.html). O console (/admin) e a
+# Admin API NAO tem rota aqui.
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
 metadata:
@@ -127,16 +129,7 @@ spec:
       matches:
         - path:
             type: PathPrefix
-            value: /realms/hellnet
-        - path:
-            type: PathPrefix
             value: /realms/master
-        - path:
-            type: PathPrefix
-            value: /resources
-        - path:
-            type: Exact
-            value: /robots.txt
 ---
 # Console de administracao e realm master: hostname separado. Como o resto do homelab, o VIP do Gateway so e
 # alcancavel pela LAN e pelo Tailscale; nada disso e publicado na internet. Se um dia o hostname publico for
@@ -155,14 +148,17 @@ spec:
     - name: hellnet
       namespace: kube-system
       sectionName: https
+  # So o que o console de administracao usa. NAO inclui /realms/hellnet: a API da Hellnet (extensao hellnet-identity) so e
+  # alcancavel pelo Kong (gateway.hellnet.com.br), com rate limit, limite de payload e request-id. Acesso administrativo
+  # alternativo e controlado: kubectl port-forward svc/keycloak-service 8080 (Admin API em http://localhost:8080/admin/realms).
   rules:
     - backendRefs:
         - name: keycloak-service
           port: 8080
       matches:
-        - path:
-            type: PathPrefix
-            value: /
+        - path: {type: PathPrefix, value: /admin}
+        - path: {type: PathPrefix, value: /realms/master}
+        - path: {type: PathPrefix, value: /resources}
 ---
 # Rede: so o Gateway chega no HTTP (8080); so o Prometheus chega nas metricas (9000); as instancias conversam entre si
 # (JGroups). O banco so aceita Keycloak, o Job de import do realm, o dump diario, o operador CNPG (status, 8000) e o
@@ -195,14 +191,6 @@ spec:
     - fromEndpoints:
         - matchLabels:
             app: keycloak
-    # API de referencia (iam-system) busca o JWKS do realm hellnet-iam pelo Service interno
-    - fromEndpoints:
-        - matchLabels:
-            k8s:io.kubernetes.pod.namespace: iam-system
-            app: iam-reference-api
-      toPorts:
-        - ports:
-            - port: "8080"
     # Kong (iam-system): caminho interno para a extensao hellnet-identity (/realms/hellnet/hellnet-identity/*)
     - fromEndpoints:
         - matchLabels:
