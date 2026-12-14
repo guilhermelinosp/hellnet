@@ -1,0 +1,28 @@
+# Argo CD Application: as proprias Applications (app-of-apps). Sincroniza esta pasta (argocd/applications/)
+# para que mudancas nos manifestos das Applications entrem pelo Git, sem `kubectl apply` manual.
+# prune=false: remover um arquivo daqui NAO apaga a Application (nem o que ela criou); isso e feito a mao.
+# Bootstrap (uma vez): kubectl apply -f argocd/applications/apps.yaml
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: apps
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: git@github.com:guilhermelinosp/hellnet.git
+    targetRevision: main
+    path: argocd/applications
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: argocd
+  syncPolicy:
+    automated:
+      prune: false
+      selfHeal: true
+    retry:
+      limit: 5
+      backoff:
+        duration: 10s
+        factor: 2
+        maxDuration: 3m
