@@ -59,7 +59,7 @@ O caminho classico (GitHub chama um EventSource `github`/`webhook`, o Sensor dis
 | `observability/alerts/argocd.yml` | Regras de alerta |
 | `observability/tests/alerts_test.yml` | Teste unitario das regras (promtool) |
 
-A pasta `argocd/events/` e sincronizada pelo Argo (apps de pasta). O manifesto da Application em `argocd/applications/` **nao** e: mudancas nele exigem `kubectl apply -f` (ou `make argo-events`).
+A pasta `argocd/events/` e sincronizada pelo Argo (apps de pasta). O manifesto da Application em `argocd/applications/` agora tambem e sincronizado (Application `apps`, app-of-apps): basta mesclar em `main`.
 
 ## 5. Operacao
 
