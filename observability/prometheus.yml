@@ -267,6 +267,8 @@ spec:
                   name: prometheus-rules-nextcloud
               - configMap:
                   name: prometheus-rules-argocd
+              - configMap:
+                  name: prometheus-rules-identity
         - name: data
           persistentVolumeClaim:
             claimName: prometheus-data-lh

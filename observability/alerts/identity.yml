@@ -1,0 +1,31 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: prometheus-rules-identity
+  namespace: observability
+  labels:
+    app: prometheus
+data:
+  identity.rules.yml: |
+    groups:
+      - name: identity
+        rules:
+          # Eventos de usuario do Keycloak (keycloak_user_events_total{event,error}); sinal de abuso de credenciais.
+          - alert: IdentityLoginFailuresHigh
+            expr: sum(increase(keycloak_user_events_total{event="login_error"}[10m])) > 30
+            for: 5m
+            labels: {severity: warning}
+            annotations: {summary: "Muitas falhas de login no Keycloak (>30 em 10 min)"}
+          - alert: IdentityAccountLockouts
+            expr: sum(increase(keycloak_user_events_total{event="login_error",error="user_temporarily_disabled"}[15m])) > 0
+            labels: {severity: warning}
+            annotations: {summary: "Conta bloqueada temporariamente por brute-force"}
+          - alert: IdentityPasswordResetBurst
+            expr: sum(increase(keycloak_user_events_total{event="send_reset_password"}[15m])) > 10
+            labels: {severity: warning}
+            annotations: {summary: "Pico de pedidos de redefinicao de senha"}
+          - alert: IdentityEventMetricsMissing
+            expr: absent(keycloak_user_events_total)
+            for: 30m
+            labels: {severity: warning}
+            annotations: {summary: "Sem metricas de eventos do Keycloak (event-metrics-user)"}
