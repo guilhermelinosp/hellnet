@@ -32,9 +32,10 @@ Um cluster de um no, sem HA, e um unico operador. O Git (`main`) deve ser a font
 | Image Updater | v1.3.0 | CR `fast` aponta para `fast-*` (nao existem): ocioso |
 | Dex | v2.46.0 | Presente, sem conectores (sem SSO) |
 
-## Applications (projeto `default`; existe tambem o AppProject `fast`)
+## Applications (8; projeto `default`; existe tambem o AppProject `fast`)
 | App | Pasta no Git | Namespace destino | Opcoes |
 |---|---|---|---|
+| apps | `argocd/applications` | argocd | app-of-apps |
 | argo-events | `argocd/events` (+ chart oficial) | argocd | ServerSideApply |
 | iam | `iam` | iam-system | CreateNamespace |
 | identity | `identity` | identity | ServerSideApply |
@@ -48,7 +49,8 @@ Todas com `automated` + `selfHeal=true` e `prune=false`: o Argo corrige deriva, 
 ## Decisoes
 1. **Tudo no ns `argocd`**: Argo CD, Rollouts e Argo Events juntos (pedido do usuario). Manifestos do Argo Events em `argocd/events/` (PR #59).
 2. **`prune=false` e `selfHeal=true`** em todas as apps: seguranca de dados acima de limpeza automatica.
-3. **O manifesto da Application NAO e sincronizado pelo Argo** (nao ha app-of-apps): mudancas em `argocd/applications/*.yaml` exigem `kubectl apply -f` (ou `make <app>`). Aceito: poucas apps, sem recursao de bootstrap.
+3. **App-of-apps** (2026-12-14): a Application `apps` sincroniza `argocd/applications/` (prune=false, selfHeal), entao mudancas nos manifestos das Applications entram pelo Git. Antes eram aplicadas a mao com `kubectl apply` (armadilha recorrente). Bootstrap so na primeira vez: `kubectl apply -f argocd/applications/apps.yaml`. Remover um arquivo da pasta NAO apaga a Application. O `argocd/notifications.yaml` continua manual (`make argocd-notifications`).
+3b. **Retry com backoff** em todas as Applications (5 tentativas, 10 s dobrando ate 3 min): apos queda do no, bancos e jobs ainda nao prontos nao deixam o sync falhado ate o proximo commit.
 4. **Webhook do GitHub, so `/api/webhook`** (2026-12-14): hostname `webhook.hellnet.com.br` (antes `argocd-hook`, renomeado em 2026-12-14; CNAME proxied para o tunel `hellnet`, id 2ea9a0c8-635c-4939-94aa-29d1b1c606c2, o que roda no cluster). Controles em camadas: (a) regra de ingress do tunel com `path: ^/api/webhook$` para `argocd-server.argocd.svc:80` e fallback `http_status:404`; (b) regra de WAF (ruleset custom da zona) que bloqueia tudo nesse host que nao venha dos CIDRs de webhook do GitHub (`gh api meta`, 7 IPv4 e 2 IPv6; revisar se o GitHub mudar a lista); (c) HMAC com `webhook.github.secret` do `argocd-secret`, validado pelo Argo; (d) NetworkPolicy do cloudflared com UMA excecao: `argocd-server:8080` (antes o cloudflared nao alcancava o Argo). O hostname normal `argocd.hellnet.com.br` continua so LAN. O poll de ~3 min segue como reserva.
 5. **RBAC**: `policy.default=role:readonly` e `users.anonymous.enabled=true`: anonimo so le (sync da 403). Antes era admin para qualquer um na LAN (PR #53; `make argocd` aplica o valor novo). Conta local `admin` segue admin; sem SSO.
 6. **Notificacoes ao GitHub**: GitHub App `hellnet-actions` (app 4932742, `statuses: write`, instalacao 192246454, chave so no Secret `argocd-notifications-secret`). Assinatura GLOBAL (`subscriptions` no `argocd-notifications-cm`, PR #60) para on-sync-running, on-deployed, on-sync-failed e on-health-degraded; templates usam a ultima fonte para apps multi-source (#61) e `status.sync.revision` no `pending` (#64). Resultado: statuses `argocd/<app>` no commit sincronizado.
@@ -69,7 +71,7 @@ Todas com `automated` + `selfHeal=true` e `prune=false`: o Argo corrige deriva, 
 - **Notifications marca "notificado" mesmo quando o envio falha** (annotation `notified.notifications.argoproj.io`): apos corrigir um erro, remover essa annotation das Applications para reenviar.
 - **Webhook publico**: depende de a lista de IPs do GitHub continuar valida; se o GitHub mudar, o hook falha com 403 do WAF e o Argo volta ao poll. A configuracao do tunel, do DNS e do WAF vive na Cloudflare (nao no Git): conferir la.
 - **Argo e no unico**: reboot do no derruba tudo; Longhorn com 1 replica. O Argo nao e backup do cluster.
-- **Dois erros recorrentes de operacao**: aplicar Application sem `kubectl apply` (nada acontece) e esquecer que `argocd/argocd.yml` e upstream (config viva por patch no Makefile).
+- **`argocd/argocd.yml` e upstream**: a config viva do Argo vem de patches no Makefile (`make argocd`), nao do Git; conferir o objeto vivo antes de afirmar.
 - Image Updater ocioso ate existirem as Applications `fast-*`.
 
 ## Pendencias (decisoes do usuario)
