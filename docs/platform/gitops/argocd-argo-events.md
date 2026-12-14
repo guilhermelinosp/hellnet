@@ -105,3 +105,6 @@ A pasta `argocd/events/` e sincronizada pelo Argo (apps de pasta). O manifesto d
 - **Cuidados:** (1) o Notifications grava `notified.notifications.argoproj.io` mesmo se o envio falhar; para reenviar, `kubectl -n argocd annotate application <app> notified.notifications.argoproj.io-`. (2) Se der 404 em `/app/installations/<id>/access_tokens`, a instalacao do App foi removida: reinstalar e atualizar o `installationID`.
 
 Decisao e historico completos: `docs/adr/0004-argocd-no-cluster.md`.
+
+## Licao: rateLimit do Sensor (2026-12-14)
+O `rateLimit` de um gatilho do Argo Events nao descarta o excesso: ele o **enfileira** e despeja 1 por minuto. Depois de uma rajada de atualizacoes de Application (por exemplo, durante testes ou uma queda do no), os alertas continuavam chegando ao Alertmanager por varios minutos apos a recuperacao. O `rateLimit` foi removido do Sensor; quem deduplica e agrupa e o Alertmanager.

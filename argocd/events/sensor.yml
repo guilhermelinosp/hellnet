@@ -1,8 +1,9 @@
 # Sensor: transforma eventos das Applications em alertas no Alertmanager (observability), na hora do evento.
 #   sync-failed: status.operationState.phase = Failed|Error   -> ArgoCDAppSyncFailedEvent
 #   degraded:    status.health.status = Degraded              -> ArgoCDAppDegradedEvent
-# rateLimit: 1 alerta por minuto por gatilho (as Applications atualizam status com frequencia). O Alertmanager encerra o
-# alerta sozinho em 5 min sem novo evento (sem endsAt). Alertas de estado persistente ficam no Prometheus (argocd.yml).
+# SEM rateLimit (removido em 2026-12-14): o rateLimit do Argo Events ENFILEIRA o excesso e o despeja 1 por minuto, mesmo depois
+# da recuperacao (alertas atrasados/falsos). O Alertmanager ja deduplica por rotulos e agrupa (group_by alertname, repeat 12h).
+# Ele encerra o alerta sozinho em 5 min sem novo evento (sem endsAt). Alertas de estado persistente ficam no Prometheus (argocd.yml).
 apiVersion: argoproj.io/v1alpha1
 kind: Sensor
 metadata:
@@ -27,8 +28,7 @@ spec:
             type: string
             value: ["Degraded"]
   triggers:
-    - rateLimit: {unit: Minute, requestsPerUnit: 1}
-      template:
+    - template:
         name: alert-sync-failed
         conditions: sync-failed
         http:
@@ -41,8 +41,7 @@ spec:
             - {src: {dependencyName: sync-failed, value: argo-events}, dest: "0.labels.source"}
             - {src: {dependencyName: sync-failed, dataKey: body.metadata.name}, dest: "0.labels.application"}
             - {src: {dependencyName: sync-failed, dataKey: body.status.operationState.message}, dest: "0.annotations.summary"}
-    - rateLimit: {unit: Minute, requestsPerUnit: 1}
-      template:
+    - template:
         name: alert-degraded
         conditions: degraded
         http:
