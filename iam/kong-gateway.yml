@@ -291,6 +291,88 @@ data:
                       if not c or not has(c.aud, "hellnet-api") then
                         return kong.response.exit(403, {error = "forbidden", message = "audience invalida"})
                       end
+          - name: identity-me-email
+            # trocar e-mail: pede o codigo (reautentica)
+            hosts: ["gateway.hellnet.com.br"]
+            paths: ["~/identity/v1/me/email$"]
+            methods: ["POST", "OPTIONS"]
+            strip_path: false
+            plugins:
+              - name: rate-limiting
+                config: {minute: 5, policy: local, limit_by: ip, fault_tolerant: true, hide_client_headers: false}
+              - name: request-size-limiting
+                config: {allowed_payload_size: 2, size_unit: kilobytes, require_content_length: false}
+              - name: request-transformer
+                config:
+                  replace: {uri: /realms/hellnet/hellnet-identity/me/email}
+                  remove: {headers: ["X-Forwarded-Prefix"]}
+              - name: jwt
+                config: {key_claim_name: iss, claims_to_verify: [exp], maximum_expiration: 900, run_on_preflight: false}
+              - name: post-function
+                config:
+                  access:
+                    - |
+                      kong.log.set_serialize_value("request.headers.authorization", "[REDACTED]")
+                      kong.log.set_serialize_value("request.headers.cookie", "[REDACTED]")
+                      local function claims()
+                        local h = kong.request.get_header("authorization") or ""
+                        local tok = h:match("^[Bb]earer%s+(.+)$") or ""
+                        local p = tok:match("^[^.]+%.([^.]+)%.")
+                        if not p then return nil end
+                        p = (p:gsub("-", "+"):gsub("_", "/"))
+                        p = p .. string.rep("=", (4 - #p % 4) % 4)
+                        return require("cjson.safe").decode(ngx.decode_base64(p) or "")
+                      end
+                      local function has(list, v)
+                        if type(list) == "string" then return list == v end
+                        if type(list) == "table" then for _, x in ipairs(list) do if x == v then return true end end end
+                        return false
+                      end
+                      local c = claims()
+                      if not c or not has(c.aud, "hellnet-api") then
+                        return kong.response.exit(403, {error = "forbidden", message = "audience invalida"})
+                      end
+          - name: identity-me-email-confirm
+            # trocar e-mail: confirma o codigo
+            hosts: ["gateway.hellnet.com.br"]
+            paths: ["~/identity/v1/me/email/confirm$"]
+            methods: ["POST", "OPTIONS"]
+            strip_path: false
+            plugins:
+              - name: rate-limiting
+                config: {minute: 10, policy: local, limit_by: ip, fault_tolerant: true, hide_client_headers: false}
+              - name: request-size-limiting
+                config: {allowed_payload_size: 2, size_unit: kilobytes, require_content_length: false}
+              - name: request-transformer
+                config:
+                  replace: {uri: /realms/hellnet/hellnet-identity/me/email/confirm}
+                  remove: {headers: ["X-Forwarded-Prefix"]}
+              - name: jwt
+                config: {key_claim_name: iss, claims_to_verify: [exp], maximum_expiration: 900, run_on_preflight: false}
+              - name: post-function
+                config:
+                  access:
+                    - |
+                      kong.log.set_serialize_value("request.headers.authorization", "[REDACTED]")
+                      kong.log.set_serialize_value("request.headers.cookie", "[REDACTED]")
+                      local function claims()
+                        local h = kong.request.get_header("authorization") or ""
+                        local tok = h:match("^[Bb]earer%s+(.+)$") or ""
+                        local p = tok:match("^[^.]+%.([^.]+)%.")
+                        if not p then return nil end
+                        p = (p:gsub("-", "+"):gsub("_", "/"))
+                        p = p .. string.rep("=", (4 - #p % 4) % 4)
+                        return require("cjson.safe").decode(ngx.decode_base64(p) or "")
+                      end
+                      local function has(list, v)
+                        if type(list) == "string" then return list == v end
+                        if type(list) == "table" then for _, x in ipairs(list) do if x == v then return true end end end
+                        return false
+                      end
+                      local c = claims()
+                      if not c or not has(c.aud, "hellnet-api") then
+                        return kong.response.exit(403, {error = "forbidden", message = "audience invalida"})
+                      end
           - name: identity-me-password
             # trocar senha (reautentica com a senha atual)
             hosts: ["gateway.hellnet.com.br"]
