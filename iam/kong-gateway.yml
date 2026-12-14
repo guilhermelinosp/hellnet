@@ -578,6 +578,252 @@ data:
                       if not c or not has(c.aud, "hellnet-api") then
                         return kong.response.exit(403, {error = "forbidden", message = "audience invalida"})
                       end
+          - name: identity-me-export
+            # exportar os dados da conta (LGPD)
+            hosts: ["gateway.hellnet.com.br"]
+            paths: ["~/identity/v1/me/export$"]
+            methods: ["GET", "OPTIONS"]
+            strip_path: false
+            plugins:
+              - name: rate-limiting
+                config: {minute: 5, policy: local, limit_by: ip, fault_tolerant: true, hide_client_headers: false}
+              - name: request-size-limiting
+                config: {allowed_payload_size: 1, size_unit: kilobytes, require_content_length: false}
+              - name: request-transformer
+                config:
+                  replace: {uri: /realms/hellnet/hellnet-identity/me/export}
+                  remove: {headers: ["X-Forwarded-Prefix"]}
+              - name: jwt
+                config: {key_claim_name: iss, claims_to_verify: [exp], maximum_expiration: 900, run_on_preflight: false}
+              - name: post-function
+                config:
+                  access:
+                    - |
+                      kong.log.set_serialize_value("request.headers.authorization", "[REDACTED]")
+                      kong.log.set_serialize_value("request.headers.cookie", "[REDACTED]")
+                      local function claims()
+                        local h = kong.request.get_header("authorization") or ""
+                        local tok = h:match("^[Bb]earer%s+(.+)$") or ""
+                        local p = tok:match("^[^.]+%.([^.]+)%.")
+                        if not p then return nil end
+                        p = (p:gsub("-", "+"):gsub("_", "/"))
+                        p = p .. string.rep("=", (4 - #p % 4) % 4)
+                        return require("cjson.safe").decode(ngx.decode_base64(p) or "")
+                      end
+                      local function has(list, v)
+                        if type(list) == "string" then return list == v end
+                        if type(list) == "table" then for _, x in ipairs(list) do if x == v then return true end end end
+                        return false
+                      end
+                      local c = claims()
+                      if not c or not has(c.aud, "hellnet-api") then
+                        return kong.response.exit(403, {error = "forbidden", message = "audience invalida"})
+                      end
+          - name: identity-admin-orgs
+            # plataforma: listar organizacoes (platform_admin/support)
+            hosts: ["gateway.hellnet.com.br"]
+            paths: ["~/identity/v1/admin/organizations$"]
+            methods: ["GET", "OPTIONS"]
+            strip_path: false
+            plugins:
+              - name: rate-limiting
+                config: {minute: 60, policy: local, limit_by: ip, fault_tolerant: true, hide_client_headers: false}
+              - name: request-size-limiting
+                config: {allowed_payload_size: 1, size_unit: kilobytes, require_content_length: false}
+              - name: request-transformer
+                config:
+                  replace: {uri: /realms/hellnet/hellnet-identity/admin/organizations}
+                  remove: {headers: ["X-Forwarded-Prefix"]}
+              - name: jwt
+                config: {key_claim_name: iss, claims_to_verify: [exp], maximum_expiration: 900, run_on_preflight: false}
+              - name: post-function
+                config:
+                  access:
+                    - |
+                      kong.log.set_serialize_value("request.headers.authorization", "[REDACTED]")
+                      kong.log.set_serialize_value("request.headers.cookie", "[REDACTED]")
+                      local function claims()
+                        local h = kong.request.get_header("authorization") or ""
+                        local tok = h:match("^[Bb]earer%s+(.+)$") or ""
+                        local p = tok:match("^[^.]+%.([^.]+)%.")
+                        if not p then return nil end
+                        p = (p:gsub("-", "+"):gsub("_", "/"))
+                        p = p .. string.rep("=", (4 - #p % 4) % 4)
+                        return require("cjson.safe").decode(ngx.decode_base64(p) or "")
+                      end
+                      local function has(list, v)
+                        if type(list) == "string" then return list == v end
+                        if type(list) == "table" then for _, x in ipairs(list) do if x == v then return true end end end
+                        return false
+                      end
+                      local c = claims()
+                      if not c or not has(c.aud, "hellnet-api") then
+                        return kong.response.exit(403, {error = "forbidden", message = "audience invalida"})
+                      end
+          - name: identity-admin-org-status
+            # plataforma: suspender/reativar organizacao (platform_admin)
+            hosts: ["gateway.hellnet.com.br"]
+            paths: ["~/identity/v1/admin/organizations/([a-z0-9][a-z0-9-]{1,62})/status$"]
+            methods: ["POST", "OPTIONS"]
+            strip_path: false
+            plugins:
+              - name: rate-limiting
+                config: {minute: 20, policy: local, limit_by: ip, fault_tolerant: true, hide_client_headers: false}
+              - name: request-size-limiting
+                config: {allowed_payload_size: 2, size_unit: kilobytes, require_content_length: false}
+              - name: request-transformer
+                config:
+                  replace: {uri: "/realms/hellnet/hellnet-identity/admin/organizations/$(uri_captures[1])/status"}
+                  remove: {headers: ["X-Forwarded-Prefix"]}
+              - name: jwt
+                config: {key_claim_name: iss, claims_to_verify: [exp], maximum_expiration: 900, run_on_preflight: false}
+              - name: post-function
+                config:
+                  access:
+                    - |
+                      kong.log.set_serialize_value("request.headers.authorization", "[REDACTED]")
+                      kong.log.set_serialize_value("request.headers.cookie", "[REDACTED]")
+                      local function claims()
+                        local h = kong.request.get_header("authorization") or ""
+                        local tok = h:match("^[Bb]earer%s+(.+)$") or ""
+                        local p = tok:match("^[^.]+%.([^.]+)%.")
+                        if not p then return nil end
+                        p = (p:gsub("-", "+"):gsub("_", "/"))
+                        p = p .. string.rep("=", (4 - #p % 4) % 4)
+                        return require("cjson.safe").decode(ngx.decode_base64(p) or "")
+                      end
+                      local function has(list, v)
+                        if type(list) == "string" then return list == v end
+                        if type(list) == "table" then for _, x in ipairs(list) do if x == v then return true end end end
+                        return false
+                      end
+                      local c = claims()
+                      if not c or not has(c.aud, "hellnet-api") then
+                        return kong.response.exit(403, {error = "forbidden", message = "audience invalida"})
+                      end
+          - name: identity-admin-users
+            # plataforma: buscar usuarios (platform_admin/support)
+            hosts: ["gateway.hellnet.com.br"]
+            paths: ["~/identity/v1/admin/users$"]
+            methods: ["GET", "OPTIONS"]
+            strip_path: false
+            plugins:
+              - name: rate-limiting
+                config: {minute: 60, policy: local, limit_by: ip, fault_tolerant: true, hide_client_headers: false}
+              - name: request-size-limiting
+                config: {allowed_payload_size: 1, size_unit: kilobytes, require_content_length: false}
+              - name: request-transformer
+                config:
+                  replace: {uri: /realms/hellnet/hellnet-identity/admin/users}
+                  remove: {headers: ["X-Forwarded-Prefix"]}
+              - name: jwt
+                config: {key_claim_name: iss, claims_to_verify: [exp], maximum_expiration: 900, run_on_preflight: false}
+              - name: post-function
+                config:
+                  access:
+                    - |
+                      kong.log.set_serialize_value("request.headers.authorization", "[REDACTED]")
+                      kong.log.set_serialize_value("request.headers.cookie", "[REDACTED]")
+                      local function claims()
+                        local h = kong.request.get_header("authorization") or ""
+                        local tok = h:match("^[Bb]earer%s+(.+)$") or ""
+                        local p = tok:match("^[^.]+%.([^.]+)%.")
+                        if not p then return nil end
+                        p = (p:gsub("-", "+"):gsub("_", "/"))
+                        p = p .. string.rep("=", (4 - #p % 4) % 4)
+                        return require("cjson.safe").decode(ngx.decode_base64(p) or "")
+                      end
+                      local function has(list, v)
+                        if type(list) == "string" then return list == v end
+                        if type(list) == "table" then for _, x in ipairs(list) do if x == v then return true end end end
+                        return false
+                      end
+                      local c = claims()
+                      if not c or not has(c.aud, "hellnet-api") then
+                        return kong.response.exit(403, {error = "forbidden", message = "audience invalida"})
+                      end
+          - name: identity-admin-user-enabled
+            # plataforma: ativar/desativar usuario (platform_admin)
+            hosts: ["gateway.hellnet.com.br"]
+            paths: ["~/identity/v1/admin/users/([0-9a-f-]{36})/enabled$"]
+            methods: ["POST", "OPTIONS"]
+            strip_path: false
+            plugins:
+              - name: rate-limiting
+                config: {minute: 20, policy: local, limit_by: ip, fault_tolerant: true, hide_client_headers: false}
+              - name: request-size-limiting
+                config: {allowed_payload_size: 2, size_unit: kilobytes, require_content_length: false}
+              - name: request-transformer
+                config:
+                  replace: {uri: "/realms/hellnet/hellnet-identity/admin/users/$(uri_captures[1])/enabled"}
+                  remove: {headers: ["X-Forwarded-Prefix"]}
+              - name: jwt
+                config: {key_claim_name: iss, claims_to_verify: [exp], maximum_expiration: 900, run_on_preflight: false}
+              - name: post-function
+                config:
+                  access:
+                    - |
+                      kong.log.set_serialize_value("request.headers.authorization", "[REDACTED]")
+                      kong.log.set_serialize_value("request.headers.cookie", "[REDACTED]")
+                      local function claims()
+                        local h = kong.request.get_header("authorization") or ""
+                        local tok = h:match("^[Bb]earer%s+(.+)$") or ""
+                        local p = tok:match("^[^.]+%.([^.]+)%.")
+                        if not p then return nil end
+                        p = (p:gsub("-", "+"):gsub("_", "/"))
+                        p = p .. string.rep("=", (4 - #p % 4) % 4)
+                        return require("cjson.safe").decode(ngx.decode_base64(p) or "")
+                      end
+                      local function has(list, v)
+                        if type(list) == "string" then return list == v end
+                        if type(list) == "table" then for _, x in ipairs(list) do if x == v then return true end end end
+                        return false
+                      end
+                      local c = claims()
+                      if not c or not has(c.aud, "hellnet-api") then
+                        return kong.response.exit(403, {error = "forbidden", message = "audience invalida"})
+                      end
+          - name: identity-admin-user-unlock
+            # plataforma: desbloquear usuario (platform_admin)
+            hosts: ["gateway.hellnet.com.br"]
+            paths: ["~/identity/v1/admin/users/([0-9a-f-]{36})/unlock$"]
+            methods: ["POST", "OPTIONS"]
+            strip_path: false
+            plugins:
+              - name: rate-limiting
+                config: {minute: 20, policy: local, limit_by: ip, fault_tolerant: true, hide_client_headers: false}
+              - name: request-size-limiting
+                config: {allowed_payload_size: 2, size_unit: kilobytes, require_content_length: false}
+              - name: request-transformer
+                config:
+                  replace: {uri: "/realms/hellnet/hellnet-identity/admin/users/$(uri_captures[1])/unlock"}
+                  remove: {headers: ["X-Forwarded-Prefix"]}
+              - name: jwt
+                config: {key_claim_name: iss, claims_to_verify: [exp], maximum_expiration: 900, run_on_preflight: false}
+              - name: post-function
+                config:
+                  access:
+                    - |
+                      kong.log.set_serialize_value("request.headers.authorization", "[REDACTED]")
+                      kong.log.set_serialize_value("request.headers.cookie", "[REDACTED]")
+                      local function claims()
+                        local h = kong.request.get_header("authorization") or ""
+                        local tok = h:match("^[Bb]earer%s+(.+)$") or ""
+                        local p = tok:match("^[^.]+%.([^.]+)%.")
+                        if not p then return nil end
+                        p = (p:gsub("-", "+"):gsub("_", "/"))
+                        p = p .. string.rep("=", (4 - #p % 4) % 4)
+                        return require("cjson.safe").decode(ngx.decode_base64(p) or "")
+                      end
+                      local function has(list, v)
+                        if type(list) == "string" then return list == v end
+                        if type(list) == "table" then for _, x in ipairs(list) do if x == v then return true end end end
+                        return false
+                      end
+                      local c = claims()
+                      if not c or not has(c.aud, "hellnet-api") then
+                        return kong.response.exit(403, {error = "forbidden", message = "audience invalida"})
+                      end
           - name: identity-signup
             # criar conta
             hosts: ["gateway.hellnet.com.br"]
