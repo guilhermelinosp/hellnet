@@ -1,4 +1,4 @@
-# Argo CD Application: demo IAM (Kong OSS + API de referencia em Go) - ns iam-system. O realm hellnet-iam vive em
+# Argo CD Application: IAM (Kong OSS na frente do Keycloak; sem backend de autenticacao) - ns iam-system. O realm hellnet-iam vive em
 # identity/realm-hellnet-iam.yml (Application identity). prune=false: nada e apagado automaticamente.
 apiVersion: argoproj.io/v1alpha1
 kind: Application

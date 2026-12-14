@@ -1,4 +1,5 @@
-# gateway.hellnet.com.br -> Kong (Gateway compartilhado; DNS curinga e VIP so alcancaveis pela LAN/Tailscale, nada publico).
+# gateway.hellnet.com.br (API de identidade /identity/v1 e APIs protegidas) -> Kong (Gateway compartilhado; DNS curinga
+# e VIP so alcancaveis pela LAN/Tailscale, nada publico).
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
 metadata:
@@ -14,7 +15,8 @@ spec:
       backendRefs:
         - {name: kong, port: 8000}
 ---
-# Cadeia: Gateway -> Kong -> API -> Keycloak (JWKS). A API nao aceita trafego de nenhum outro lugar.
+---
+# Cadeia: Gateway -> Kong -> Keycloak. Nada alem do Gateway chega ao Kong.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -23,20 +25,6 @@ metadata:
 spec:
   podSelector: {}
   policyTypes: [Ingress]
----
-apiVersion: networking.k8s.io/v1
-kind: NetworkPolicy
-metadata:
-  name: api-from-kong
-  namespace: iam-system
-spec:
-  podSelector:
-    matchLabels: {app: iam-reference-api}
-  ingress:
-    - from:
-        - podSelector:
-            matchLabels: {app: kong}
-      ports: [{port: 8080}]
 ---
 # O trafego do Gateway Cilium chega ao Kong com identidade reservada "ingress"; CiliumNetworkPolicy cobre isso.
 apiVersion: cilium.io/v2
@@ -51,22 +39,3 @@ spec:
     - fromEntities: [ingress, host]
       toPorts:
         - ports: [{port: "8000", protocol: TCP}]
----
-# Egress do Keycloak ja e tratado em identity/; aqui so permite a API alcancar o Keycloak e o DNS.
-apiVersion: cilium.io/v2
-kind: CiliumNetworkPolicy
-metadata:
-  name: api-egress
-  namespace: iam-system
-spec:
-  endpointSelector:
-    matchLabels: {app: iam-reference-api}
-  egress:
-    - toEndpoints:
-        - matchLabels: {"k8s:io.kubernetes.pod.namespace": identity, "app": keycloak}
-      toPorts: [{ports: [{port: "8080", protocol: TCP}]}]
-    - toEndpoints:
-        - matchLabels: {"k8s:io.kubernetes.pod.namespace": kube-system, "k8s:k8s-app": kube-dns}
-      toPorts:
-        - ports: [{port: "53", protocol: ANY}]
-          rules: {dns: [{matchPattern: "*"}]}
