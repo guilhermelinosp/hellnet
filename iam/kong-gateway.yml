@@ -27,6 +27,17 @@ data:
         write_timeout: 15000
         retries: 1
         routes:
+          - name: auth-login          # login/MFA nativos: limite BAIXO por IP (alem do brute force do Keycloak)
+            paths: ["/v1/auth/login", "/v1/auth/mfa"]
+            methods: ["POST", "OPTIONS"]
+            strip_path: false
+            plugins:
+              - name: rate-limiting
+                config: {minute: 10, policy: local, limit_by: ip, fault_tolerant: true, hide_client_headers: false}
+          - name: auth-session
+            paths: ["/v1/auth/refresh", "/v1/auth/logout"]
+            methods: ["POST", "OPTIONS"]
+            strip_path: false
           - name: demo-public
             paths: ["/v1/demo/public"]
             methods: ["GET", "OPTIONS"]
