@@ -12,6 +12,7 @@ metadata:
   namespace: argocd
 spec:
   project: default
+  revisionHistoryLimit: 5
   sources:
     - repoURL: https://github.com/keycloak/keycloak-k8s-resources
       targetRevision: 26.8.2
