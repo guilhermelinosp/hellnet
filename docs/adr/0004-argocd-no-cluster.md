@@ -74,6 +74,9 @@ Todas com `automated` + `selfHeal=true` e `prune=false`: o Argo corrige deriva, 
 - **`argocd/argocd.yml` e upstream**: a config viva do Argo vem de patches no Makefile (`make argocd`), nao do Git; conferir o objeto vivo antes de afirmar.
 - Image Updater ocioso ate existirem as Applications `fast-*`.
 
+## Rede privada (WARP) do tunel `hellnet`
+O tunel `hellnet` tambem carrega rotas privadas do no (Cloudflare Zero Trust, rede virtual `default`): `192.168.1.2/32` (IP atual) e `192.168.1.3/32` (segunda interface/anterior). O no tem duas NICs e o IP ja mudou; se mudar de novo, adicionar a rota nova (Zero Trust > Networks > Routes, ou API `teamnet/routes`). Config vive na Cloudflare, nao no Git.
+
 ## Pendencias (decisoes do usuario)
 Desligar o acesso anonimo e remover ou manter o CR `fast`: ver ADR-0003.
 
