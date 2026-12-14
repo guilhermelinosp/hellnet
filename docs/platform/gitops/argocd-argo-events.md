@@ -89,7 +89,7 @@ A pasta `argocd/events/` e sincronizada pelo Argo (apps de pasta). O manifesto d
 
 ## Integracao com o GitHub (2026-12-12)
 
-- **Webhook**: ativo desde 2026-12-14, hook `push` -> `https://argocd-hook.hellnet.com.br/api/webhook` (tunel `hellnet`, WAF so IPs do GitHub, HMAC). Se o sync voltar a demorar ~3 min, ver Deliveries do hook (403 = lista de IPs do GitHub mudou). Controles em `docs/adr/0004-argocd-no-cluster.md`.
+- **Webhook**: ativo desde 2026-12-14, hook `push` -> `https://webhook.hellnet.com.br/api/webhook` (tunel `hellnet`, WAF so IPs do GitHub, HMAC). Se o sync voltar a demorar ~3 min, ver Deliveries do hook (403 = lista de IPs do GitHub mudou). Controles em `docs/adr/0004-argocd-no-cluster.md`.
 - **CI** `.github/workflows/validate.yml`: `manifests` (kubeconform -strict) e `secrets` (gitleaks sobre o historico, com `.gitleaks.toml`). Rodam em PR e em `main`.
 - **Protecao de `main`**: PR obrigatorio e checks `manifests` e `secrets` verdes. O dono do repo (admin) pode contornar; sem force-push nem delecao.
 - **RBAC**: `argocd-rbac-cm` `policy.default` passou de `role:admin` para `role:readonly` (patch vivo, nao esta no Git: `argocd/argocd.yml` e o manifesto upstream). Nao ha SSO/Dex configurado; a conta local `admin` mantem `role:admin` pela politica embutida.
