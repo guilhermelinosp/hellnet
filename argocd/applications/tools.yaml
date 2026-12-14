@@ -6,6 +6,7 @@ metadata:
   namespace: argocd
 spec:
   project: default
+  revisionHistoryLimit: 5
   source:
     repoURL: git@github.com:guilhermelinosp/hellnet.git
     targetRevision: main

@@ -8,6 +8,7 @@ metadata:
   namespace: argocd
 spec:
   project: default
+  revisionHistoryLimit: 5
   sources:
     - repoURL: https://nextcloud.github.io/helm/
       chart: nextcloud

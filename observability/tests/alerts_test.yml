@@ -82,3 +82,16 @@ tests:
         exp_alerts:
           - exp_labels: {severity: critical, job: argocd, service: argocd-metrics}
             exp_annotations: {summary: "Componente do Argo CD fora do ar: argocd-metrics"}
+  # Temperatura da CPU: 85 C (repouso) nao alerta; 100 C (limite termico) por mais de 5 min alerta.
+  - interval: 1m
+    input_series:
+      - series: 'node_hwmon_temp_celsius{job="tailscale",instance="n1",chip="platform_coretemp_0",sensor="temp1"}'
+        values: '85x10 100x20'
+    alert_rule_test:
+      - eval_time: 8m
+        alertname: NodeCPUTemperatureHigh
+        exp_alerts: []
+      - eval_time: 25m
+        alertname: NodeCPUTemperatureHigh
+        exp_alerts:
+          - exp_labels: {severity: warning, instance: n1}

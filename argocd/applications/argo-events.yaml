@@ -9,6 +9,7 @@ metadata:
   namespace: argocd
 spec:
   project: default
+  revisionHistoryLimit: 5
   sources:
     - repoURL: https://argoproj.github.io/argo-helm
       chart: argo-events
