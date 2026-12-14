@@ -49,7 +49,7 @@ Todas com `automated` + `selfHeal=true` e `prune=false`: o Argo corrige deriva, 
 1. **Tudo no ns `argocd`**: Argo CD, Rollouts e Argo Events juntos (pedido do usuario). Manifestos do Argo Events em `argocd/events/` (PR #59).
 2. **`prune=false` e `selfHeal=true`** em todas as apps: seguranca de dados acima de limpeza automatica.
 3. **O manifesto da Application NAO e sincronizado pelo Argo** (nao ha app-of-apps): mudancas em `argocd/applications/*.yaml` exigem `kubectl apply -f` (ou `make <app>`). Aceito: poucas apps, sem recursao de bootstrap.
-4. **Poll em vez de webhook**: `argocd.hellnet.com.br` resolve para um IP de LAN e o tunel cloudflared nao publica hostnames. Sync com ate ~3 min de atraso. Reabrir so se isso doer (alternativa: baixar `timeout.reconciliation`).
+4. **Webhook do GitHub, so `/api/webhook`** (2026-12-14): hostname `argocd-hook.hellnet.com.br` (CNAME proxied para o tunel `hellnet`, id 2ea9a0c8-635c-4939-94aa-29d1b1c606c2, o que roda no cluster). Controles em camadas: (a) regra de ingress do tunel com `path: ^/api/webhook$` para `argocd-server.argocd.svc:80` e fallback `http_status:404`; (b) regra de WAF (ruleset custom da zona) que bloqueia tudo nesse host que nao venha dos CIDRs de webhook do GitHub (`gh api meta`, 7 IPv4 e 2 IPv6; revisar se o GitHub mudar a lista); (c) HMAC com `webhook.github.secret` do `argocd-secret`, validado pelo Argo; (d) NetworkPolicy do cloudflared com UMA excecao: `argocd-server:8080` (antes o cloudflared nao alcancava o Argo). O hostname normal `argocd.hellnet.com.br` continua so LAN. O poll de ~3 min segue como reserva.
 5. **RBAC**: `policy.default=role:readonly` e `users.anonymous.enabled=true`: anonimo so le (sync da 403). Antes era admin para qualquer um na LAN (PR #53; `make argocd` aplica o valor novo). Conta local `admin` segue admin; sem SSO.
 6. **Notificacoes ao GitHub**: GitHub App `hellnet-actions` (app 4932742, `statuses: write`, instalacao 192246454, chave so no Secret `argocd-notifications-secret`). Assinatura GLOBAL (`subscriptions` no `argocd-notifications-cm`, PR #60) para on-sync-running, on-deployed, on-sync-failed e on-health-degraded; templates usam a ultima fonte para apps multi-source (#61) e `status.sync.revision` no `pending` (#64). Resultado: statuses `argocd/<app>` no commit sincronizado.
 7. **Alertas imediatos**: Argo Events observa as Applications e envia `ArgoCDAppSyncFailedEvent` / `ArgoCDAppDegradedEvent` ao Alertmanager; Prometheus cobre o que o evento nao cobre (OutOfSync, componentes fora do ar).
@@ -62,16 +62,18 @@ Todas com `automated` + `selfHeal=true` e `prune=false`: o Argo corrige deriva, 
 - Argo Events validado de ponta a ponta com falha de sync e com `Degraded` reais (ver `docs/platform/gitops/argocd-argo-events.md`).
 - Instalacao do GitHub App conferida por JWT assinado com a chave do cluster (`GET /app/installations`), sem imprimir a chave.
 - RBAC: `GET /api/v1/applications` anonimo 200; sync anonimo 403.
+- Webhook: fora do GitHub, qualquer caminho de `argocd-hook` devolve 403 (WAF); ping do GitHub entregue com 200 e registrado pelo `argocd-server`.
 
 ## Riscos e limites
 - **Instalacao do App com escopo `all`**: vale para todos os repos da conta; reduzir para so `hellnet` se quiser (o ID nao muda).
 - **Notifications marca "notificado" mesmo quando o envio falha** (annotation `notified.notifications.argoproj.io`): apos corrigir um erro, remover essa annotation das Applications para reenviar.
+- **Webhook publico**: depende de a lista de IPs do GitHub continuar valida; se o GitHub mudar, o hook falha com 403 do WAF e o Argo volta ao poll. A configuracao do tunel, do DNS e do WAF vive na Cloudflare (nao no Git): conferir la.
 - **Argo e no unico**: reboot do no derruba tudo; Longhorn com 1 replica. O Argo nao e backup do cluster.
 - **Dois erros recorrentes de operacao**: aplicar Application sem `kubectl apply` (nada acontece) e esquecer que `argocd/argocd.yml` e upstream (config viva por patch no Makefile).
 - Image Updater ocioso ate existirem as Applications `fast-*`.
 
 ## Pendencias (decisoes do usuario)
-Webhook (publicar so `/api/webhook`), desligar o acesso anonimo, e remover ou manter o CR `fast`: ver ADR-0003.
+Desligar o acesso anonimo e remover ou manter o CR `fast`: ver ADR-0003.
 
 ## PRs
 #48 CI e protecao de `main`; #50 dependabot; #51 e #52 e #56 docs e ADR-0003; #53 RBAC readonly; #59 argocd/events; #60 #61 #62 #64 Notifications e novo installationID.
