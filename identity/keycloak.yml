@@ -15,7 +15,7 @@ metadata:
 spec:
   instances: 1
   # Keycloak 26.8.2 (mesmo digest-base do Operator) + extensao hellnet-identity (hellnet-iam/platform/keycloak-spi/Dockerfile).
-  image: ghcr.io/guilhermelinosp/hellnet-keycloak:26.8.2-spi1.0.1@sha256:55af12f9b3af2928e49f582002fa4f617e4ea3cbe598ee688155d4e4ad03b7f1
+  image: ghcr.io/guilhermelinosp/hellnet-keycloak:26.8.2-spi1.0.2@sha256:ec143730327fe16be333c9639ee4e6528560ad236990ffb9d50870003d6d995f
   db:
     vendor: postgres
     host: keycloak-db-rw
