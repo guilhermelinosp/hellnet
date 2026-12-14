@@ -25,7 +25,7 @@ HELLNET_APP_KEY ?= $(HOME)/Downloads/hellnet-actions.2026-09-13.private-key.pem
 CF_API_TOKEN   ?=
 
 .PHONY: help up net crd cilium certmgr metrics kube-state-metrics addons tools observability argocd \
-        backup-nextcloud iam-bff-secret cloudflare dev-tls gateway cloudflared cnpg postgres-secret rabbitmq-init argocd-notifications dns forward forward-stop tailscale keda vpa autoscaling smtp verify backup talos-upgrade talos-restore-pdb
+        backup-nextcloud cloudflare dev-tls gateway cloudflared cnpg postgres-secret rabbitmq-init argocd-notifications dns forward forward-stop tailscale keda vpa autoscaling smtp verify backup talos-upgrade talos-restore-pdb
 
 help:  ## lista os comandos
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | \
@@ -276,10 +276,6 @@ backup-nextcloud:  ## make backup + envia etcd e config do Talos ao Nextcloud (p
 	    code=$$(curl -s -o /dev/null -w '%{http_code}' -u "$$u:$$p" -T "$$B/$$n" "https://files.hellnet.com.br/remote.php/dav/files/$$u/Backups/etcd/$$n"); \
 	    echo "$$n -> Nextcloud HTTP $$code"; test "$$code" = 201 -o "$$code" = 204; \
 	  done
-
-iam-bff-secret:  ## Secret iam-system/iam-bff (client secret do client hellnet-bff do realm hellnet, copiado do console); nunca impresso
-	@test -n "$$BFF_CLIENT_SECRET" || { echo "[!] BFF_CLIENT_SECRET=<secret do client hellnet-bff> make iam-bff-secret"; exit 1; }
-	@kubectl -n iam-system create secret generic iam-bff --from-literal=client-secret="$$BFF_CLIENT_SECRET" --dry-run=client -o yaml | kubectl apply -f - >/dev/null && echo "Secret iam-bff aplicado"
 
 .PHONY: kyverno tetragon trivy velero velero-init security
 
