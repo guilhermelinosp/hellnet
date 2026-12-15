@@ -14,8 +14,8 @@ metadata:
     argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
 spec:
   instances: 1
-  # Keycloak 26.8.2 (mesmo digest-base do Operator) + extensao hellnet-identity (hellnet-iam/platform/keycloak-spi/Dockerfile).
-  image: ghcr.io/guilhermelinosp/hellnet-keycloak:26.8.2-spi1.4.0@sha256:7243410c0ef1c8266ba15886af638e2e10dc7389f57a73b8642e64f9d062c3e7
+  # Keycloak 26.8.2 (mesmo digest-base do Operator) + extensao identity (hellnet-iam/platform/keycloak-spi/Dockerfile).
+  image: ghcr.io/guilhermelinosp/hellnet-keycloak:26.8.2-spi1.5.0@sha256:a61afb86d98b0c382fad7cc98556b51c00d6b173d6c78f328850d5a73ec558de
   db:
     vendor: postgres
     host: keycloak-db-rw
@@ -103,7 +103,7 @@ spec:
 ---
 # Rotas no Gateway "hellnet" (TLS pelo certificado curinga *.hellnet.com.br, DNS curinga ja aponta para o VIP).
 # auth.hellnet.com.br: o realm hellnet NAO tem rota publica (os clientes falam so com a API da Hellnet em
-# gateway.hellnet.com.br/identity/v1, via Kong -> extensao hellnet-identity). Esta rota direta so serve o OIDC do realm
+# gateway.hellnet.com.br/identity/v1, via Kong -> extensao identity). Esta rota direta so serve o OIDC do realm
 # master (/realms/master), porque o console de
 # administracao, mesmo servido em outro hostname, autentica contra este (authServerUrl): sem isso a pagina do console
 # fica em branco (404 em /realms/master/protocol/openid-connect/3p-cookies/step1.html). O console (/admin) e a
@@ -148,7 +148,7 @@ spec:
     - name: hellnet
       namespace: kube-system
       sectionName: https
-  # So o que o console de administracao usa. NAO inclui /realms/hellnet: a API da Hellnet (extensao hellnet-identity) so e
+  # So o que o console de administracao usa. NAO inclui /realms/hellnet: a API da Hellnet (extensao identity) so e
   # alcancavel pelo Kong (gateway.hellnet.com.br), com rate limit, limite de payload e request-id. Acesso administrativo
   # alternativo e controlado: kubectl port-forward svc/keycloak-service 8080 (Admin API em http://localhost:8080/admin/realms).
   rules:
@@ -191,7 +191,7 @@ spec:
     - fromEndpoints:
         - matchLabels:
             app: keycloak
-    # Kong (iam-system): caminho interno para a extensao hellnet-identity (/realms/hellnet/hellnet-identity/*)
+    # Kong (iam-system): caminho interno para a extensao identity (/realms/hellnet/identity/*)
     - fromEndpoints:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: iam-system
