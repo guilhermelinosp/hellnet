@@ -17,11 +17,11 @@ data:
   kong.yml: |
     # Kong Gateway OSS 3.9.5, DB-less. Flutter -> Kong -> Keycloak (sem BFF, sem backend de autenticacao).
     #
-    # API PUBLICA DA HELLNET: https://gateway.hellnet.com.br/identity/v1/*  (contrato em docs/api/identity-v1.md).
+    # API PUBLICA DA HELLNET: https://gateway.hellnet.com.br/v1/*  (contrato em docs/api/identity-v1.md).
     # O Flutter so conhece essa URL: nao ha rota publica para o OIDC do Keycloak (authorize/token/certs/userinfo/logout),
     # para o login do Keycloak, para o console, para a Admin API nem para o master realm. O Kong responde 404.
     # Cada operacao e traduzida (request-transformer: replace.uri) para a extensao `identity` que roda DENTRO do
-    # Keycloak (SPI), pela rede interna: /identity/v1/signin -> /realms/hellnet/identity/signin.
+    # Keycloak (SPI), pela rede interna: /v1/signin -> /realms/hellnet/identity/signin.
     #
     # O que o Kong faz aqui: roteamento, metodos permitidos, limite de payload, rate limit por IP e por operacao, CORS,
     # correlation-id, metricas Prometheus e, nas rotas autenticadas, validacao do JWT. O que o Kong NAO faz: emitir token,
@@ -66,7 +66,7 @@ data:
           - name: identity-signin
             # autenticar (MFA por desafio)
             hosts: ["gateway.hellnet.com.br"]
-            paths: ["~/identity/v1/signin$"]
+            paths: ["~/v1/signin$"]
             methods: ["POST", "OPTIONS"]
             strip_path: false
             plugins:
@@ -81,7 +81,7 @@ data:
           - name: identity-mfa-verify
             # responder ao desafio MFA
             hosts: ["gateway.hellnet.com.br"]
-            paths: ["~/identity/v1/mfa/verify$"]
+            paths: ["~/v1/mfa/verify$"]
             methods: ["POST", "OPTIONS"]
             strip_path: false
             plugins:
@@ -96,7 +96,7 @@ data:
           - name: identity-recovery-codes
             # emitir recovery codes (Bearer + senha + TOTP)
             hosts: ["gateway.hellnet.com.br"]
-            paths: ["~/identity/v1/mfa/recovery-codes$"]
+            paths: ["~/v1/mfa/recovery-codes$"]
             methods: ["POST", "OPTIONS"]
             strip_path: false
             plugins:
@@ -111,7 +111,7 @@ data:
           - name: identity-recovery-codes-regenerate
             # regenerar recovery codes (invalida os anteriores)
             hosts: ["gateway.hellnet.com.br"]
-            paths: ["~/identity/v1/mfa/recovery-codes/regenerate$"]
+            paths: ["~/v1/mfa/recovery-codes/regenerate$"]
             methods: ["POST", "OPTIONS"]
             strip_path: false
             plugins:
@@ -126,7 +126,7 @@ data:
           - name: identity-recovery-codes-verify
             # concluir o desafio MFA com um recovery code
             hosts: ["gateway.hellnet.com.br"]
-            paths: ["~/identity/v1/mfa/recovery-codes/verify$"]
+            paths: ["~/v1/mfa/recovery-codes/verify$"]
             methods: ["POST", "OPTIONS"]
             strip_path: false
             plugins:
@@ -141,7 +141,7 @@ data:
           - name: identity-token-refresh
             # renovar tokens (rotacao no Keycloak)
             hosts: ["gateway.hellnet.com.br"]
-            paths: ["~/identity/v1/token/refresh$"]
+            paths: ["~/v1/token/refresh$"]
             methods: ["POST", "OPTIONS"]
             strip_path: false
             plugins:
@@ -156,7 +156,7 @@ data:
           - name: identity-signout
             # encerrar a sessao
             hosts: ["gateway.hellnet.com.br"]
-            paths: ["~/identity/v1/signout$"]
+            paths: ["~/v1/signout$"]
             methods: ["POST", "OPTIONS"]
             strip_path: false
             plugins:
@@ -171,7 +171,7 @@ data:
           - name: identity-me
             # usuario autenticado
             hosts: ["gateway.hellnet.com.br"]
-            paths: ["~/identity/v1/me$"]
+            paths: ["~/v1/me$"]
             methods: ["GET", "OPTIONS"]
             strip_path: false
             plugins:
@@ -212,7 +212,7 @@ data:
           - name: identity-me-permissions
             # papel e permissoes do usuario numa organizacao (?organization_id=)
             hosts: ["gateway.hellnet.com.br"]
-            paths: ["~/identity/v1/me/permissions$"]
+            paths: ["~/v1/me/permissions$"]
             methods: ["GET", "OPTIONS"]
             strip_path: false
             plugins:
@@ -253,7 +253,7 @@ data:
           - name: identity-me-profile
             # editar nome
             hosts: ["gateway.hellnet.com.br"]
-            paths: ["~/identity/v1/me/profile$"]
+            paths: ["~/v1/me/profile$"]
             methods: ["POST", "OPTIONS"]
             strip_path: false
             plugins:
@@ -294,7 +294,7 @@ data:
           - name: identity-me-avatar
             # foto do perfil (miniatura): ver, enviar, remover
             hosts: ["gateway.hellnet.com.br"]
-            paths: ["~/identity/v1/me/avatar$"]
+            paths: ["~/v1/me/avatar$"]
             methods: ["GET", "POST", "DELETE", "OPTIONS"]
             strip_path: false
             plugins:
@@ -335,7 +335,7 @@ data:
           - name: identity-sdui-home
             # tela SDUI da Home: JSON estatico servido pelo proprio Kong (sem upstream); o app so o le, o servidor continua sendo quem autoriza
             hosts: ["gateway.hellnet.com.br"]
-            paths: ["~/identity/v1/sdui/home$"]
+            paths: ["~/v1/sdui/home$"]
             methods: ["GET", "OPTIONS"]
             strip_path: false
             plugins:
@@ -362,7 +362,7 @@ data:
           - name: identity-config
             # configuracao remota e flags (visibilidade, nao autorizacao): JSON estatico servido pelo proprio Kong (sem upstream); o app so o le, o servidor continua sendo quem autoriza
             hosts: ["gateway.hellnet.com.br"]
-            paths: ["~/identity/v1/config$"]
+            paths: ["~/v1/config$"]
             methods: ["GET", "OPTIONS"]
             strip_path: false
             plugins:
@@ -389,7 +389,7 @@ data:
           - name: identity-me-email
             # trocar e-mail: pede o codigo (reautentica)
             hosts: ["gateway.hellnet.com.br"]
-            paths: ["~/identity/v1/me/email$"]
+            paths: ["~/v1/me/email$"]
             methods: ["POST", "OPTIONS"]
             strip_path: false
             plugins:
@@ -430,7 +430,7 @@ data:
           - name: identity-me-email-confirm
             # trocar e-mail: confirma o codigo
             hosts: ["gateway.hellnet.com.br"]
-            paths: ["~/identity/v1/me/email/confirm$"]
+            paths: ["~/v1/me/email/confirm$"]
             methods: ["POST", "OPTIONS"]
             strip_path: false
             plugins:
@@ -471,7 +471,7 @@ data:
           - name: identity-me-password
             # trocar senha (reautentica com a senha atual)
             hosts: ["gateway.hellnet.com.br"]
-            paths: ["~/identity/v1/me/password$"]
+            paths: ["~/v1/me/password$"]
             methods: ["POST", "OPTIONS"]
             strip_path: false
             plugins:
@@ -512,7 +512,7 @@ data:
           - name: identity-me-delete
             # excluir a propria conta (reautentica)
             hosts: ["gateway.hellnet.com.br"]
-            paths: ["~/identity/v1/me/delete$"]
+            paths: ["~/v1/me/delete$"]
             methods: ["POST", "OPTIONS"]
             strip_path: false
             plugins:
@@ -553,7 +553,7 @@ data:
           - name: identity-me-sessions
             # listar sessoes (dispositivos)
             hosts: ["gateway.hellnet.com.br"]
-            paths: ["~/identity/v1/me/sessions$"]
+            paths: ["~/v1/me/sessions$"]
             methods: ["GET", "OPTIONS"]
             strip_path: false
             plugins:
@@ -594,7 +594,7 @@ data:
           - name: identity-me-sessions-revoke
             # encerrar sessoes
             hosts: ["gateway.hellnet.com.br"]
-            paths: ["~/identity/v1/me/sessions/revoke$"]
+            paths: ["~/v1/me/sessions/revoke$"]
             methods: ["POST", "OPTIONS"]
             strip_path: false
             plugins:
@@ -635,7 +635,7 @@ data:
           - name: identity-org-members
             # membros da organizacao: listar/adicionar
             hosts: ["gateway.hellnet.com.br"]
-            paths: ["~/identity/v1/organizations/([a-z0-9][a-z0-9-]{1,62})/members$"]
+            paths: ["~/v1/organizations/([a-z0-9][a-z0-9-]{1,62})/members$"]
             methods: ["GET", "POST", "OPTIONS"]
             strip_path: false
             plugins:
@@ -676,7 +676,7 @@ data:
           - name: identity-org-member
             # membro: mudar papel/remover
             hosts: ["gateway.hellnet.com.br"]
-            paths: ["~/identity/v1/organizations/([a-z0-9][a-z0-9-]{1,62})/members/([0-9a-f-]{36})$"]
+            paths: ["~/v1/organizations/([a-z0-9][a-z0-9-]{1,62})/members/([0-9a-f-]{36})$"]
             methods: ["PUT", "DELETE", "OPTIONS"]
             strip_path: false
             plugins:
@@ -717,7 +717,7 @@ data:
           - name: identity-org-audit
             # eventos de seguranca da organizacao
             hosts: ["gateway.hellnet.com.br"]
-            paths: ["~/identity/v1/organizations/([a-z0-9][a-z0-9-]{1,62})/audit$"]
+            paths: ["~/v1/organizations/([a-z0-9][a-z0-9-]{1,62})/audit$"]
             methods: ["GET", "OPTIONS"]
             strip_path: false
             plugins:
@@ -758,7 +758,7 @@ data:
           - name: identity-me-export
             # exportar os dados da conta (LGPD)
             hosts: ["gateway.hellnet.com.br"]
-            paths: ["~/identity/v1/me/export$"]
+            paths: ["~/v1/me/export$"]
             methods: ["GET", "OPTIONS"]
             strip_path: false
             plugins:
@@ -799,7 +799,7 @@ data:
           - name: identity-admin-orgs
             # plataforma: listar organizacoes (platform_admin/support)
             hosts: ["gateway.hellnet.com.br"]
-            paths: ["~/identity/v1/admin/organizations$"]
+            paths: ["~/v1/admin/organizations$"]
             methods: ["GET", "OPTIONS"]
             strip_path: false
             plugins:
@@ -840,7 +840,7 @@ data:
           - name: identity-admin-org-status
             # plataforma: suspender/reativar organizacao (platform_admin)
             hosts: ["gateway.hellnet.com.br"]
-            paths: ["~/identity/v1/admin/organizations/([a-z0-9][a-z0-9-]{1,62})/status$"]
+            paths: ["~/v1/admin/organizations/([a-z0-9][a-z0-9-]{1,62})/status$"]
             methods: ["POST", "OPTIONS"]
             strip_path: false
             plugins:
@@ -881,7 +881,7 @@ data:
           - name: identity-admin-users
             # plataforma: buscar usuarios (platform_admin/support)
             hosts: ["gateway.hellnet.com.br"]
-            paths: ["~/identity/v1/admin/users$"]
+            paths: ["~/v1/admin/users$"]
             methods: ["GET", "OPTIONS"]
             strip_path: false
             plugins:
@@ -922,7 +922,7 @@ data:
           - name: identity-admin-user-enabled
             # plataforma: ativar/desativar usuario (platform_admin)
             hosts: ["gateway.hellnet.com.br"]
-            paths: ["~/identity/v1/admin/users/([0-9a-f-]{36})/enabled$"]
+            paths: ["~/v1/admin/users/([0-9a-f-]{36})/enabled$"]
             methods: ["POST", "OPTIONS"]
             strip_path: false
             plugins:
@@ -963,7 +963,7 @@ data:
           - name: identity-admin-user-unlock
             # plataforma: desbloquear usuario (platform_admin)
             hosts: ["gateway.hellnet.com.br"]
-            paths: ["~/identity/v1/admin/users/([0-9a-f-]{36})/unlock$"]
+            paths: ["~/v1/admin/users/([0-9a-f-]{36})/unlock$"]
             methods: ["POST", "OPTIONS"]
             strip_path: false
             plugins:
@@ -1004,7 +1004,7 @@ data:
           - name: identity-signup
             # criar conta
             hosts: ["gateway.hellnet.com.br"]
-            paths: ["~/identity/v1/signup$"]
+            paths: ["~/v1/signup$"]
             methods: ["POST", "OPTIONS"]
             strip_path: false
             plugins:
@@ -1019,7 +1019,7 @@ data:
           - name: identity-email-verify
             # confirmar e-mail com o codigo
             hosts: ["gateway.hellnet.com.br"]
-            paths: ["~/identity/v1/email/verify$"]
+            paths: ["~/v1/email/verify$"]
             methods: ["POST", "OPTIONS"]
             strip_path: false
             plugins:
@@ -1034,7 +1034,7 @@ data:
           - name: identity-email-resend
             # reenviar o codigo
             hosts: ["gateway.hellnet.com.br"]
-            paths: ["~/identity/v1/email/resend$"]
+            paths: ["~/v1/email/resend$"]
             methods: ["POST", "OPTIONS"]
             strip_path: false
             plugins:
@@ -1049,7 +1049,7 @@ data:
           - name: identity-password-forgot
             # pedir recuperacao (resposta generica)
             hosts: ["gateway.hellnet.com.br"]
-            paths: ["~/identity/v1/password/forgot$"]
+            paths: ["~/v1/password/forgot$"]
             methods: ["POST", "OPTIONS"]
             strip_path: false
             plugins:
@@ -1064,7 +1064,7 @@ data:
           - name: identity-password-reset
             # redefinir a senha com o codigo
             hosts: ["gateway.hellnet.com.br"]
-            paths: ["~/identity/v1/password/reset$"]
+            paths: ["~/v1/password/reset$"]
             methods: ["POST", "OPTIONS"]
             strip_path: false
             plugins:
@@ -1079,7 +1079,7 @@ data:
           - name: identity-mfa-enroll
             # iniciar cadastro do TOTP
             hosts: ["gateway.hellnet.com.br"]
-            paths: ["~/identity/v1/mfa/enroll$"]
+            paths: ["~/v1/mfa/enroll$"]
             methods: ["POST", "OPTIONS"]
             strip_path: false
             plugins:
@@ -1120,7 +1120,7 @@ data:
           - name: identity-mfa-enroll-confirm
             # confirmar o TOTP
             hosts: ["gateway.hellnet.com.br"]
-            paths: ["~/identity/v1/mfa/enroll/confirm$"]
+            paths: ["~/v1/mfa/enroll/confirm$"]
             methods: ["POST", "OPTIONS"]
             strip_path: false
             plugins:
@@ -1161,7 +1161,7 @@ data:
           - name: identity-mfa-disable
             # desligar o MFA (senha + codigo)
             hosts: ["gateway.hellnet.com.br"]
-            paths: ["~/identity/v1/mfa/disable$"]
+            paths: ["~/v1/mfa/disable$"]
             methods: ["POST", "OPTIONS"]
             strip_path: false
             plugins:
