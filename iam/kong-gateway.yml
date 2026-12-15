@@ -291,6 +291,47 @@ data:
                       if not c or not has(c.aud, "hellnet-api") then
                         return kong.response.exit(403, {error = "forbidden", message = "audience invalida"})
                       end
+          - name: identity-me-consent
+            # consentimento (termos e privacidade, LGPD): ler e aceitar a versao vigente
+            hosts: ["gateway.hellnet.com.br"]
+            paths: ["~/v1/me/consent$"]
+            methods: ["GET", "POST", "OPTIONS"]
+            strip_path: false
+            plugins:
+              - name: rate-limiting
+                config: {minute: 20, policy: local, limit_by: ip, fault_tolerant: true, hide_client_headers: false}
+              - name: request-size-limiting
+                config: {allowed_payload_size: 2, size_unit: kilobytes, require_content_length: false}
+              - name: request-transformer
+                config:
+                  replace: {uri: /realms/hellnet/identity/me/consent}
+                  remove: {headers: ["X-Forwarded-Prefix"]}
+              - name: jwt
+                config: {key_claim_name: iss, claims_to_verify: [exp], maximum_expiration: 900, run_on_preflight: false}
+              - name: post-function
+                config:
+                  access:
+                    - |
+                      kong.log.set_serialize_value("request.headers.authorization", "[REDACTED]")
+                      kong.log.set_serialize_value("request.headers.cookie", "[REDACTED]")
+                      local function claims()
+                        local h = kong.request.get_header("authorization") or ""
+                        local tok = h:match("^[Bb]earer%s+(.+)$") or ""
+                        local p = tok:match("^[^.]+%.([^.]+)%.")
+                        if not p then return nil end
+                        p = (p:gsub("-", "+"):gsub("_", "/"))
+                        p = p .. string.rep("=", (4 - #p % 4) % 4)
+                        return require("cjson.safe").decode(ngx.decode_base64(p) or "")
+                      end
+                      local function has(list, v)
+                        if type(list) == "string" then return list == v end
+                        if type(list) == "table" then for _, x in ipairs(list) do if x == v then return true end end end
+                        return false
+                      end
+                      local c = claims()
+                      if not c or not has(c.aud, "hellnet-api") then
+                        return kong.response.exit(403, {error = "forbidden", message = "audience invalida"})
+                      end
           - name: identity-me-avatar
             # foto do perfil (miniatura): ver, enviar, remover
             hosts: ["gateway.hellnet.com.br"]
@@ -591,6 +632,103 @@ data:
                       if not c or not has(c.aud, "hellnet-api") then
                         return kong.response.exit(403, {error = "forbidden", message = "audience invalida"})
                       end
+          - name: identity-me-activity
+            # atividade de seguranca da propria conta (entradas, falhas, troca de senha/MFA)
+            hosts: ["gateway.hellnet.com.br"]
+            paths: ["~/v1/me/activity$"]
+            methods: ["GET", "OPTIONS"]
+            strip_path: false
+            plugins:
+              - name: rate-limiting
+                config: {minute: 30, policy: local, limit_by: ip, fault_tolerant: true, hide_client_headers: false}
+              - name: request-size-limiting
+                config: {allowed_payload_size: 1, size_unit: kilobytes, require_content_length: false}
+              - name: request-transformer
+                config:
+                  replace: {uri: /realms/hellnet/identity/me/activity}
+                  remove: {headers: ["X-Forwarded-Prefix"]}
+              - name: jwt
+                config: {key_claim_name: iss, claims_to_verify: [exp], maximum_expiration: 900, run_on_preflight: false}
+              - name: post-function
+                config:
+                  access:
+                    - |
+                      kong.log.set_serialize_value("request.headers.authorization", "[REDACTED]")
+                      kong.log.set_serialize_value("request.headers.cookie", "[REDACTED]")
+                      local function claims()
+                        local h = kong.request.get_header("authorization") or ""
+                        local tok = h:match("^[Bb]earer%s+(.+)$") or ""
+                        local p = tok:match("^[^.]+%.([^.]+)%.")
+                        if not p then return nil end
+                        p = (p:gsub("-", "+"):gsub("_", "/"))
+                        p = p .. string.rep("=", (4 - #p % 4) % 4)
+                        return require("cjson.safe").decode(ngx.decode_base64(p) or "")
+                      end
+                      local function has(list, v)
+                        if type(list) == "string" then return list == v end
+                        if type(list) == "table" then for _, x in ipairs(list) do if x == v then return true end end end
+                        return false
+                      end
+                      local c = claims()
+                      if not c or not has(c.aud, "hellnet-api") then
+                        return kong.response.exit(403, {error = "forbidden", message = "audience invalida"})
+                      end
+          - name: identity-me-identities
+            # provedores sociais vinculados a conta
+            hosts: ["gateway.hellnet.com.br"]
+            paths: ["~/v1/me/identities$"]
+            methods: ["GET", "OPTIONS"]
+            strip_path: false
+            plugins:
+              - name: rate-limiting
+                config: {minute: 30, policy: local, limit_by: ip, fault_tolerant: true, hide_client_headers: false}
+              - name: request-size-limiting
+                config: {allowed_payload_size: 1, size_unit: kilobytes, require_content_length: false}
+              - name: request-transformer
+                config:
+                  replace: {uri: /realms/hellnet/identity/me/identities}
+                  remove: {headers: ["X-Forwarded-Prefix"]}
+              - name: jwt
+                config: {key_claim_name: iss, claims_to_verify: [exp], maximum_expiration: 900, run_on_preflight: false}
+              - name: post-function
+                config:
+                  access:
+                    - |
+                      kong.log.set_serialize_value("request.headers.authorization", "[REDACTED]")
+                      kong.log.set_serialize_value("request.headers.cookie", "[REDACTED]")
+                      local function claims()
+                        local h = kong.request.get_header("authorization") or ""
+                        local tok = h:match("^[Bb]earer%s+(.+)$") or ""
+                        local p = tok:match("^[^.]+%.([^.]+)%.")
+                        if not p then return nil end
+                        p = (p:gsub("-", "+"):gsub("_", "/"))
+                        p = p .. string.rep("=", (4 - #p % 4) % 4)
+                        return require("cjson.safe").decode(ngx.decode_base64(p) or "")
+                      end
+                      local function has(list, v)
+                        if type(list) == "string" then return list == v end
+                        if type(list) == "table" then for _, x in ipairs(list) do if x == v then return true end end end
+                        return false
+                      end
+                      local c = claims()
+                      if not c or not has(c.aud, "hellnet-api") then
+                        return kong.response.exit(403, {error = "forbidden", message = "audience invalida"})
+                      end
+          - name: identity-password-policy
+            # regras de senha vigentes (publico, so leitura): o app valida antes de enviar
+            hosts: ["gateway.hellnet.com.br"]
+            paths: ["~/v1/password/policy$"]
+            methods: ["GET", "OPTIONS"]
+            strip_path: false
+            plugins:
+              - name: rate-limiting
+                config: {minute: 30, policy: local, limit_by: ip, fault_tolerant: true, hide_client_headers: false}
+              - name: request-size-limiting
+                config: {allowed_payload_size: 1, size_unit: kilobytes, require_content_length: false}
+              - name: request-transformer
+                config:
+                  replace: {uri: /realms/hellnet/identity/password/policy}
+                  remove: {headers: ["X-Forwarded-Prefix", "Authorization", "Cookie"]}
           - name: identity-me-sessions-revoke
             # encerrar sessoes
             hosts: ["gateway.hellnet.com.br"]
@@ -1322,6 +1460,60 @@ data:
                       end
                       return kong.response.exit(200, {message = "admin endpoint", subject = c.sub})
 
+      # Live Map: servico `live` (platform/live, Go + Redis). O Kong valida o JWT e a audiencia e ENTREGA a identidade em X-User-Id /
+      # X-User-Name (sobrescreve o que o cliente mandar; o Authorization nao chega ao servico). WebSocket em /v1/live/ws.
+      - name: live
+        url: http://live.iam-system.svc:8080
+        read_timeout: 3600000
+        write_timeout: 3600000
+        routes:
+          - name: live
+            hosts: ["gateway.hellnet.com.br"]
+            paths: ["~/v1/live/(sharing|sharing/(enable|pause|resume|disable)|location|people|ws|avatar/[^/]+|blocks/[^/]+)$"]
+            methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"]
+            strip_path: false
+            plugins:
+              - name: rate-limiting
+                config: {minute: 300, policy: local, limit_by: ip, fault_tolerant: true, hide_client_headers: false}
+              - name: request-size-limiting
+                config: {allowed_payload_size: 32, size_unit: kilobytes, require_content_length: false}
+              - name: jwt
+                config: {key_claim_name: iss, claims_to_verify: [exp], maximum_expiration: 900, run_on_preflight: false}
+              - name: post-function
+                config:
+                  access:
+                    - |
+                      kong.log.set_serialize_value("request.headers.authorization", "[REDACTED]")
+                      kong.log.set_serialize_value("request.headers.cookie", "[REDACTED]")
+                      if kong.request.get_method() == "OPTIONS" then return end
+                      local h = kong.request.get_header("authorization") or ""
+                      local p = (h:match("^[Bb]earer%s+[^.]+%.([^.]+)%.") or ""):gsub("-", "+"):gsub("_", "/")
+                      p = p .. string.rep("=", (4 - #p % 4) % 4)
+                      local c = require("cjson.safe").decode(ngx.decode_base64(p) or "")
+                      local aud = c and c.aud
+                      local ok = aud == "hellnet-api"
+                      if type(aud) == "table" then for _, x in ipairs(aud) do if x == "hellnet-api" then ok = true end end end
+                      if not ok or not c.sub then return kong.response.exit(403, {error = "forbidden", message = "audience invalida"}) end
+                      kong.service.request.set_header("X-User-Id", c.sub)
+                      kong.service.request.set_header("X-User-Name", c.given_name or c.name or c.preferred_username or "")
+                      kong.service.request.clear_header("Authorization")
+
+      - name: tiles
+        # tiles do mapa (PMTiles) e fontes: dados abertos do OSM/Protomaps, sem JWT; so leitura; Range liberado (o MapLibre le por faixas)
+        url: http://tiles.iam-system.svc:8080
+        routes:
+          - name: tiles
+            hosts: ["gateway.hellnet.com.br"]
+            paths: ["~/v1/tiles/(brasil\\.pmtiles|sp\\.pmtiles|fonts/[A-Za-z0-9%+_ -]+/[0-9]+-[0-9]+\\.pbf)$"]
+            methods: ["GET", "HEAD", "OPTIONS"]
+            strip_path: false
+            plugins:
+              - name: rate-limiting
+                config: {minute: 6000, policy: local, limit_by: ip, fault_tolerant: true, hide_client_headers: false}
+              - name: request-transformer
+                config:
+                  remove: {headers: ["X-Forwarded-Prefix", "Authorization", "Cookie"]}
+
     plugins:
       - name: correlation-id
         config: {header_name: X-Request-Id, generator: uuid, echo_downstream: true}
@@ -1370,7 +1562,6 @@ data:
           sampling_rate: 1
       - name: file-log                                 # stdout -> Alloy/Loki; sem corpo; Authorization/Cookie redigidos pelo post-function
         config: {path: /dev/stdout, reopen: false}
-
 ---
 apiVersion: apps/v1
 kind: Deployment
