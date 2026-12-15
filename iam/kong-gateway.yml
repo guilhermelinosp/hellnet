@@ -358,7 +358,7 @@ data:
                       local ok = aud == "hellnet-api"
                       if type(aud) == "table" then for _, x in ipairs(aud) do if x == "hellnet-api" then ok = true end end end
                       if not ok then return kong.response.exit(403, {error = "forbidden", message = "audience invalida"}) end
-                      return kong.response.exit(200, '{"schemaVersion":"1.0","screen":{"id":"home","title":"Inicio","components":[{"type":"card","id":"welcome","properties":{"title":"Bem-vindo a Hellnet"},"children":[{"type":"text","id":"welcome-text","properties":{"value":"Esta area e atualizada pelo servidor, sem nova versao do app."}}]}]}}', {["Content-Type"] = "application/json", ["Cache-Control"] = "no-store"})
+                      return kong.response.exit(200, '{"schemaVersion":"1.0","screen":{"id":"home","title":"Inicio","components":[]}}', {["Content-Type"] = "application/json", ["Cache-Control"] = "no-store"})
           - name: identity-config
             # configuracao remota e flags (visibilidade, nao autorizacao): JSON estatico servido pelo proprio Kong (sem upstream); o app so o le, o servidor continua sendo quem autoriza
             hosts: ["gateway.hellnet.com.br"]
@@ -385,7 +385,7 @@ data:
                       local ok = aud == "hellnet-api"
                       if type(aud) == "table" then for _, x in ipairs(aud) do if x == "hellnet-api" then ok = true end end end
                       if not ok then return kong.response.exit(403, {error = "forbidden", message = "audience invalida"}) end
-                      return kong.response.exit(200, '{"schemaVersion":"1.0","flags":{"sdui.home":{"enabled":true},"module.platform":{"enabled":true}}}', {["Content-Type"] = "application/json", ["Cache-Control"] = "no-store"})
+                      return kong.response.exit(200, '{"schemaVersion":"1.0","flags":{"sdui.home":{"enabled":false},"module.platform":{"enabled":true}}}', {["Content-Type"] = "application/json", ["Cache-Control"] = "no-store"})
           - name: identity-me-email
             # trocar e-mail: pede o codigo (reautentica)
             hosts: ["gateway.hellnet.com.br"]
