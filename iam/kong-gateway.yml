@@ -20,8 +20,8 @@ data:
     # API PUBLICA DA HELLNET: https://gateway.hellnet.com.br/identity/v1/*  (contrato em docs/api/identity-v1.md).
     # O Flutter so conhece essa URL: nao ha rota publica para o OIDC do Keycloak (authorize/token/certs/userinfo/logout),
     # para o login do Keycloak, para o console, para a Admin API nem para o master realm. O Kong responde 404.
-    # Cada operacao e traduzida (request-transformer: replace.uri) para a extensao `hellnet-identity` que roda DENTRO do
-    # Keycloak (SPI), pela rede interna: /identity/v1/signin -> /realms/hellnet/hellnet-identity/signin.
+    # Cada operacao e traduzida (request-transformer: replace.uri) para a extensao `identity` que roda DENTRO do
+    # Keycloak (SPI), pela rede interna: /identity/v1/signin -> /realms/hellnet/identity/signin.
     #
     # O que o Kong faz aqui: roteamento, metodos permitidos, limite de payload, rate limit por IP e por operacao, CORS,
     # correlation-id, metricas Prometheus e, nas rotas autenticadas, validacao do JWT. O que o Kong NAO faz: emitir token,
@@ -54,7 +54,7 @@ data:
             # END realm-key
 
     services:
-      # API de identidade da Hellnet -> extensao hellnet-identity dentro do Keycloak (rede interna).
+      # API de identidade da Hellnet -> extensao identity dentro do Keycloak (rede interna).
       - name: identity
         url: http://keycloak-service.identity.svc:8080
         connect_timeout: 3000
@@ -76,7 +76,7 @@ data:
                 config: {allowed_payload_size: 4, size_unit: kilobytes, require_content_length: false}
               - name: request-transformer
                 config:
-                  replace: {uri: /realms/hellnet/hellnet-identity/signin}
+                  replace: {uri: /realms/hellnet/identity/signin}
                   remove: {headers: ["X-Forwarded-Prefix"]}
           - name: identity-mfa-verify
             # responder ao desafio MFA
@@ -91,7 +91,7 @@ data:
                 config: {allowed_payload_size: 4, size_unit: kilobytes, require_content_length: false}
               - name: request-transformer
                 config:
-                  replace: {uri: /realms/hellnet/hellnet-identity/mfa/verify}
+                  replace: {uri: /realms/hellnet/identity/mfa/verify}
                   remove: {headers: ["X-Forwarded-Prefix"]}
           - name: identity-recovery-codes
             # emitir recovery codes (Bearer + senha + TOTP)
@@ -106,7 +106,7 @@ data:
                 config: {allowed_payload_size: 4, size_unit: kilobytes, require_content_length: false}
               - name: request-transformer
                 config:
-                  replace: {uri: /realms/hellnet/hellnet-identity/mfa/recovery-codes}
+                  replace: {uri: /realms/hellnet/identity/mfa/recovery-codes}
                   remove: {headers: ["X-Forwarded-Prefix"]}
           - name: identity-recovery-codes-regenerate
             # regenerar recovery codes (invalida os anteriores)
@@ -121,7 +121,7 @@ data:
                 config: {allowed_payload_size: 4, size_unit: kilobytes, require_content_length: false}
               - name: request-transformer
                 config:
-                  replace: {uri: /realms/hellnet/hellnet-identity/mfa/recovery-codes/regenerate}
+                  replace: {uri: /realms/hellnet/identity/mfa/recovery-codes/regenerate}
                   remove: {headers: ["X-Forwarded-Prefix"]}
           - name: identity-recovery-codes-verify
             # concluir o desafio MFA com um recovery code
@@ -136,7 +136,7 @@ data:
                 config: {allowed_payload_size: 4, size_unit: kilobytes, require_content_length: false}
               - name: request-transformer
                 config:
-                  replace: {uri: /realms/hellnet/hellnet-identity/mfa/recovery-codes/verify}
+                  replace: {uri: /realms/hellnet/identity/mfa/recovery-codes/verify}
                   remove: {headers: ["X-Forwarded-Prefix"]}
           - name: identity-token-refresh
             # renovar tokens (rotacao no Keycloak)
@@ -151,7 +151,7 @@ data:
                 config: {allowed_payload_size: 8, size_unit: kilobytes, require_content_length: false}
               - name: request-transformer
                 config:
-                  replace: {uri: /realms/hellnet/hellnet-identity/token/refresh}
+                  replace: {uri: /realms/hellnet/identity/token/refresh}
                   remove: {headers: ["X-Forwarded-Prefix"]}
           - name: identity-signout
             # encerrar a sessao
@@ -166,7 +166,7 @@ data:
                 config: {allowed_payload_size: 8, size_unit: kilobytes, require_content_length: false}
               - name: request-transformer
                 config:
-                  replace: {uri: /realms/hellnet/hellnet-identity/signout}
+                  replace: {uri: /realms/hellnet/identity/signout}
                   remove: {headers: ["X-Forwarded-Prefix"]}
           - name: identity-me
             # usuario autenticado
@@ -181,7 +181,7 @@ data:
                 config: {allowed_payload_size: 1, size_unit: kilobytes, require_content_length: false}
               - name: request-transformer
                 config:
-                  replace: {uri: /realms/hellnet/hellnet-identity/me}
+                  replace: {uri: /realms/hellnet/identity/me}
                   remove: {headers: ["X-Forwarded-Prefix"]}
               - name: jwt
                 config: {key_claim_name: iss, claims_to_verify: [exp], maximum_expiration: 900, run_on_preflight: false}
@@ -222,7 +222,7 @@ data:
                 config: {allowed_payload_size: 1, size_unit: kilobytes, require_content_length: false}
               - name: request-transformer
                 config:
-                  replace: {uri: /realms/hellnet/hellnet-identity/me/permissions}
+                  replace: {uri: /realms/hellnet/identity/me/permissions}
                   remove: {headers: ["X-Forwarded-Prefix"]}
               - name: jwt
                 config: {key_claim_name: iss, claims_to_verify: [exp], maximum_expiration: 900, run_on_preflight: false}
@@ -263,7 +263,7 @@ data:
                 config: {allowed_payload_size: 2, size_unit: kilobytes, require_content_length: false}
               - name: request-transformer
                 config:
-                  replace: {uri: /realms/hellnet/hellnet-identity/me/profile}
+                  replace: {uri: /realms/hellnet/identity/me/profile}
                   remove: {headers: ["X-Forwarded-Prefix"]}
               - name: jwt
                 config: {key_claim_name: iss, claims_to_verify: [exp], maximum_expiration: 900, run_on_preflight: false}
@@ -291,6 +291,101 @@ data:
                       if not c or not has(c.aud, "hellnet-api") then
                         return kong.response.exit(403, {error = "forbidden", message = "audience invalida"})
                       end
+          - name: identity-me-avatar
+            # foto do perfil (miniatura): ver, enviar, remover
+            hosts: ["gateway.hellnet.com.br"]
+            paths: ["~/identity/v1/me/avatar$"]
+            methods: ["GET", "POST", "DELETE", "OPTIONS"]
+            strip_path: false
+            plugins:
+              - name: rate-limiting
+                config: {minute: 20, policy: local, limit_by: ip, fault_tolerant: true, hide_client_headers: false}
+              - name: request-size-limiting
+                config: {allowed_payload_size: 100, size_unit: kilobytes, require_content_length: false}
+              - name: request-transformer
+                config:
+                  replace: {uri: /realms/hellnet/identity/me/avatar}
+                  remove: {headers: ["X-Forwarded-Prefix"]}
+              - name: jwt
+                config: {key_claim_name: iss, claims_to_verify: [exp], maximum_expiration: 900, run_on_preflight: false}
+              - name: post-function
+                config:
+                  access:
+                    - |
+                      kong.log.set_serialize_value("request.headers.authorization", "[REDACTED]")
+                      kong.log.set_serialize_value("request.headers.cookie", "[REDACTED]")
+                      local function claims()
+                        local h = kong.request.get_header("authorization") or ""
+                        local tok = h:match("^[Bb]earer%s+(.+)$") or ""
+                        local p = tok:match("^[^.]+%.([^.]+)%.")
+                        if not p then return nil end
+                        p = (p:gsub("-", "+"):gsub("_", "/"))
+                        p = p .. string.rep("=", (4 - #p % 4) % 4)
+                        return require("cjson.safe").decode(ngx.decode_base64(p) or "")
+                      end
+                      local function has(list, v)
+                        if type(list) == "string" then return list == v end
+                        if type(list) == "table" then for _, x in ipairs(list) do if x == v then return true end end end
+                        return false
+                      end
+                      local c = claims()
+                      if not c or not has(c.aud, "hellnet-api") then
+                        return kong.response.exit(403, {error = "forbidden", message = "audience invalida"})
+                      end
+          - name: identity-sdui-home
+            # tela SDUI da Home: JSON estatico servido pelo proprio Kong (sem upstream); o app so o le, o servidor continua sendo quem autoriza
+            hosts: ["gateway.hellnet.com.br"]
+            paths: ["~/identity/v1/sdui/home$"]
+            methods: ["GET", "OPTIONS"]
+            strip_path: false
+            plugins:
+              - name: rate-limiting
+                config: {minute: 30, policy: local, limit_by: ip, fault_tolerant: true, hide_client_headers: false}
+              - name: jwt
+                config: {key_claim_name: iss, claims_to_verify: [exp], maximum_expiration: 900, run_on_preflight: false}
+              - name: post-function
+                config:
+                  access:
+                    - |
+                      kong.log.set_serialize_value("request.headers.authorization", "[REDACTED]")
+                      kong.log.set_serialize_value("request.headers.cookie", "[REDACTED]")
+                      if kong.request.get_method() == "OPTIONS" then return end
+                      local h = kong.request.get_header("authorization") or ""
+                      local p = (h:match("^[Bb]earer%s+[^.]+%.([^.]+)%.") or ""):gsub("-", "+"):gsub("_", "/")
+                      p = p .. string.rep("=", (4 - #p % 4) % 4)
+                      local c = require("cjson.safe").decode(ngx.decode_base64(p) or "")
+                      local aud = c and c.aud
+                      local ok = aud == "hellnet-api"
+                      if type(aud) == "table" then for _, x in ipairs(aud) do if x == "hellnet-api" then ok = true end end end
+                      if not ok then return kong.response.exit(403, {error = "forbidden", message = "audience invalida"}) end
+                      return kong.response.exit(200, '{"schemaVersion":"1.0","screen":{"id":"home","title":"Inicio","components":[{"type":"card","id":"welcome","properties":{"title":"Bem-vindo a Hellnet"},"children":[{"type":"text","id":"welcome-text","properties":{"value":"Esta area e atualizada pelo servidor, sem nova versao do app."}}]}]}}', {["Content-Type"] = "application/json", ["Cache-Control"] = "no-store"})
+          - name: identity-config
+            # configuracao remota e flags (visibilidade, nao autorizacao): JSON estatico servido pelo proprio Kong (sem upstream); o app so o le, o servidor continua sendo quem autoriza
+            hosts: ["gateway.hellnet.com.br"]
+            paths: ["~/identity/v1/config$"]
+            methods: ["GET", "OPTIONS"]
+            strip_path: false
+            plugins:
+              - name: rate-limiting
+                config: {minute: 30, policy: local, limit_by: ip, fault_tolerant: true, hide_client_headers: false}
+              - name: jwt
+                config: {key_claim_name: iss, claims_to_verify: [exp], maximum_expiration: 900, run_on_preflight: false}
+              - name: post-function
+                config:
+                  access:
+                    - |
+                      kong.log.set_serialize_value("request.headers.authorization", "[REDACTED]")
+                      kong.log.set_serialize_value("request.headers.cookie", "[REDACTED]")
+                      if kong.request.get_method() == "OPTIONS" then return end
+                      local h = kong.request.get_header("authorization") or ""
+                      local p = (h:match("^[Bb]earer%s+[^.]+%.([^.]+)%.") or ""):gsub("-", "+"):gsub("_", "/")
+                      p = p .. string.rep("=", (4 - #p % 4) % 4)
+                      local c = require("cjson.safe").decode(ngx.decode_base64(p) or "")
+                      local aud = c and c.aud
+                      local ok = aud == "hellnet-api"
+                      if type(aud) == "table" then for _, x in ipairs(aud) do if x == "hellnet-api" then ok = true end end end
+                      if not ok then return kong.response.exit(403, {error = "forbidden", message = "audience invalida"}) end
+                      return kong.response.exit(200, '{"schemaVersion":"1.0","flags":{"sdui.home":{"enabled":true},"module.platform":{"enabled":true}}}', {["Content-Type"] = "application/json", ["Cache-Control"] = "no-store"})
           - name: identity-me-email
             # trocar e-mail: pede o codigo (reautentica)
             hosts: ["gateway.hellnet.com.br"]
@@ -304,7 +399,7 @@ data:
                 config: {allowed_payload_size: 2, size_unit: kilobytes, require_content_length: false}
               - name: request-transformer
                 config:
-                  replace: {uri: /realms/hellnet/hellnet-identity/me/email}
+                  replace: {uri: /realms/hellnet/identity/me/email}
                   remove: {headers: ["X-Forwarded-Prefix"]}
               - name: jwt
                 config: {key_claim_name: iss, claims_to_verify: [exp], maximum_expiration: 900, run_on_preflight: false}
@@ -345,7 +440,7 @@ data:
                 config: {allowed_payload_size: 2, size_unit: kilobytes, require_content_length: false}
               - name: request-transformer
                 config:
-                  replace: {uri: /realms/hellnet/hellnet-identity/me/email/confirm}
+                  replace: {uri: /realms/hellnet/identity/me/email/confirm}
                   remove: {headers: ["X-Forwarded-Prefix"]}
               - name: jwt
                 config: {key_claim_name: iss, claims_to_verify: [exp], maximum_expiration: 900, run_on_preflight: false}
@@ -386,7 +481,7 @@ data:
                 config: {allowed_payload_size: 2, size_unit: kilobytes, require_content_length: false}
               - name: request-transformer
                 config:
-                  replace: {uri: /realms/hellnet/hellnet-identity/me/password}
+                  replace: {uri: /realms/hellnet/identity/me/password}
                   remove: {headers: ["X-Forwarded-Prefix"]}
               - name: jwt
                 config: {key_claim_name: iss, claims_to_verify: [exp], maximum_expiration: 900, run_on_preflight: false}
@@ -427,7 +522,7 @@ data:
                 config: {allowed_payload_size: 2, size_unit: kilobytes, require_content_length: false}
               - name: request-transformer
                 config:
-                  replace: {uri: /realms/hellnet/hellnet-identity/me/delete}
+                  replace: {uri: /realms/hellnet/identity/me/delete}
                   remove: {headers: ["X-Forwarded-Prefix"]}
               - name: jwt
                 config: {key_claim_name: iss, claims_to_verify: [exp], maximum_expiration: 900, run_on_preflight: false}
@@ -468,7 +563,7 @@ data:
                 config: {allowed_payload_size: 1, size_unit: kilobytes, require_content_length: false}
               - name: request-transformer
                 config:
-                  replace: {uri: /realms/hellnet/hellnet-identity/me/sessions}
+                  replace: {uri: /realms/hellnet/identity/me/sessions}
                   remove: {headers: ["X-Forwarded-Prefix"]}
               - name: jwt
                 config: {key_claim_name: iss, claims_to_verify: [exp], maximum_expiration: 900, run_on_preflight: false}
@@ -509,7 +604,7 @@ data:
                 config: {allowed_payload_size: 2, size_unit: kilobytes, require_content_length: false}
               - name: request-transformer
                 config:
-                  replace: {uri: /realms/hellnet/hellnet-identity/me/sessions/revoke}
+                  replace: {uri: /realms/hellnet/identity/me/sessions/revoke}
                   remove: {headers: ["X-Forwarded-Prefix"]}
               - name: jwt
                 config: {key_claim_name: iss, claims_to_verify: [exp], maximum_expiration: 900, run_on_preflight: false}
@@ -550,7 +645,7 @@ data:
                 config: {allowed_payload_size: 2, size_unit: kilobytes, require_content_length: false}
               - name: request-transformer
                 config:
-                  replace: {uri: "/realms/hellnet/hellnet-identity/organizations/$(uri_captures[1])/members"}
+                  replace: {uri: "/realms/hellnet/identity/organizations/$(uri_captures[1])/members"}
                   remove: {headers: ["X-Forwarded-Prefix"]}
               - name: jwt
                 config: {key_claim_name: iss, claims_to_verify: [exp], maximum_expiration: 900, run_on_preflight: false}
@@ -591,7 +686,7 @@ data:
                 config: {allowed_payload_size: 2, size_unit: kilobytes, require_content_length: false}
               - name: request-transformer
                 config:
-                  replace: {uri: "/realms/hellnet/hellnet-identity/organizations/$(uri_captures[1])/members/$(uri_captures[2])"}
+                  replace: {uri: "/realms/hellnet/identity/organizations/$(uri_captures[1])/members/$(uri_captures[2])"}
                   remove: {headers: ["X-Forwarded-Prefix"]}
               - name: jwt
                 config: {key_claim_name: iss, claims_to_verify: [exp], maximum_expiration: 900, run_on_preflight: false}
@@ -632,7 +727,7 @@ data:
                 config: {allowed_payload_size: 1, size_unit: kilobytes, require_content_length: false}
               - name: request-transformer
                 config:
-                  replace: {uri: "/realms/hellnet/hellnet-identity/organizations/$(uri_captures[1])/audit"}
+                  replace: {uri: "/realms/hellnet/identity/organizations/$(uri_captures[1])/audit"}
                   remove: {headers: ["X-Forwarded-Prefix"]}
               - name: jwt
                 config: {key_claim_name: iss, claims_to_verify: [exp], maximum_expiration: 900, run_on_preflight: false}
@@ -673,7 +768,7 @@ data:
                 config: {allowed_payload_size: 1, size_unit: kilobytes, require_content_length: false}
               - name: request-transformer
                 config:
-                  replace: {uri: /realms/hellnet/hellnet-identity/me/export}
+                  replace: {uri: /realms/hellnet/identity/me/export}
                   remove: {headers: ["X-Forwarded-Prefix"]}
               - name: jwt
                 config: {key_claim_name: iss, claims_to_verify: [exp], maximum_expiration: 900, run_on_preflight: false}
@@ -714,7 +809,7 @@ data:
                 config: {allowed_payload_size: 1, size_unit: kilobytes, require_content_length: false}
               - name: request-transformer
                 config:
-                  replace: {uri: /realms/hellnet/hellnet-identity/admin/organizations}
+                  replace: {uri: /realms/hellnet/identity/admin/organizations}
                   remove: {headers: ["X-Forwarded-Prefix"]}
               - name: jwt
                 config: {key_claim_name: iss, claims_to_verify: [exp], maximum_expiration: 900, run_on_preflight: false}
@@ -755,7 +850,7 @@ data:
                 config: {allowed_payload_size: 2, size_unit: kilobytes, require_content_length: false}
               - name: request-transformer
                 config:
-                  replace: {uri: "/realms/hellnet/hellnet-identity/admin/organizations/$(uri_captures[1])/status"}
+                  replace: {uri: "/realms/hellnet/identity/admin/organizations/$(uri_captures[1])/status"}
                   remove: {headers: ["X-Forwarded-Prefix"]}
               - name: jwt
                 config: {key_claim_name: iss, claims_to_verify: [exp], maximum_expiration: 900, run_on_preflight: false}
@@ -796,7 +891,7 @@ data:
                 config: {allowed_payload_size: 1, size_unit: kilobytes, require_content_length: false}
               - name: request-transformer
                 config:
-                  replace: {uri: /realms/hellnet/hellnet-identity/admin/users}
+                  replace: {uri: /realms/hellnet/identity/admin/users}
                   remove: {headers: ["X-Forwarded-Prefix"]}
               - name: jwt
                 config: {key_claim_name: iss, claims_to_verify: [exp], maximum_expiration: 900, run_on_preflight: false}
@@ -837,7 +932,7 @@ data:
                 config: {allowed_payload_size: 2, size_unit: kilobytes, require_content_length: false}
               - name: request-transformer
                 config:
-                  replace: {uri: "/realms/hellnet/hellnet-identity/admin/users/$(uri_captures[1])/enabled"}
+                  replace: {uri: "/realms/hellnet/identity/admin/users/$(uri_captures[1])/enabled"}
                   remove: {headers: ["X-Forwarded-Prefix"]}
               - name: jwt
                 config: {key_claim_name: iss, claims_to_verify: [exp], maximum_expiration: 900, run_on_preflight: false}
@@ -878,7 +973,7 @@ data:
                 config: {allowed_payload_size: 2, size_unit: kilobytes, require_content_length: false}
               - name: request-transformer
                 config:
-                  replace: {uri: "/realms/hellnet/hellnet-identity/admin/users/$(uri_captures[1])/unlock"}
+                  replace: {uri: "/realms/hellnet/identity/admin/users/$(uri_captures[1])/unlock"}
                   remove: {headers: ["X-Forwarded-Prefix"]}
               - name: jwt
                 config: {key_claim_name: iss, claims_to_verify: [exp], maximum_expiration: 900, run_on_preflight: false}
@@ -919,7 +1014,7 @@ data:
                 config: {allowed_payload_size: 4, size_unit: kilobytes, require_content_length: false}
               - name: request-transformer
                 config:
-                  replace: {uri: /realms/hellnet/hellnet-identity/signup}
+                  replace: {uri: /realms/hellnet/identity/signup}
                   remove: {headers: ["X-Forwarded-Prefix"]}
           - name: identity-email-verify
             # confirmar e-mail com o codigo
@@ -934,7 +1029,7 @@ data:
                 config: {allowed_payload_size: 4, size_unit: kilobytes, require_content_length: false}
               - name: request-transformer
                 config:
-                  replace: {uri: /realms/hellnet/hellnet-identity/email/verify}
+                  replace: {uri: /realms/hellnet/identity/email/verify}
                   remove: {headers: ["X-Forwarded-Prefix"]}
           - name: identity-email-resend
             # reenviar o codigo
@@ -949,7 +1044,7 @@ data:
                 config: {allowed_payload_size: 4, size_unit: kilobytes, require_content_length: false}
               - name: request-transformer
                 config:
-                  replace: {uri: /realms/hellnet/hellnet-identity/email/resend}
+                  replace: {uri: /realms/hellnet/identity/email/resend}
                   remove: {headers: ["X-Forwarded-Prefix"]}
           - name: identity-password-forgot
             # pedir recuperacao (resposta generica)
@@ -964,7 +1059,7 @@ data:
                 config: {allowed_payload_size: 4, size_unit: kilobytes, require_content_length: false}
               - name: request-transformer
                 config:
-                  replace: {uri: /realms/hellnet/hellnet-identity/password/forgot}
+                  replace: {uri: /realms/hellnet/identity/password/forgot}
                   remove: {headers: ["X-Forwarded-Prefix"]}
           - name: identity-password-reset
             # redefinir a senha com o codigo
@@ -979,7 +1074,7 @@ data:
                 config: {allowed_payload_size: 4, size_unit: kilobytes, require_content_length: false}
               - name: request-transformer
                 config:
-                  replace: {uri: /realms/hellnet/hellnet-identity/password/reset}
+                  replace: {uri: /realms/hellnet/identity/password/reset}
                   remove: {headers: ["X-Forwarded-Prefix"]}
           - name: identity-mfa-enroll
             # iniciar cadastro do TOTP
@@ -994,7 +1089,7 @@ data:
                 config: {allowed_payload_size: 4, size_unit: kilobytes, require_content_length: false}
               - name: request-transformer
                 config:
-                  replace: {uri: /realms/hellnet/hellnet-identity/mfa/enroll}
+                  replace: {uri: /realms/hellnet/identity/mfa/enroll}
                   remove: {headers: ["X-Forwarded-Prefix"]}
               - name: jwt
                 config: {key_claim_name: iss, claims_to_verify: [exp], maximum_expiration: 900, run_on_preflight: false}
@@ -1035,7 +1130,7 @@ data:
                 config: {allowed_payload_size: 4, size_unit: kilobytes, require_content_length: false}
               - name: request-transformer
                 config:
-                  replace: {uri: /realms/hellnet/hellnet-identity/mfa/enroll/confirm}
+                  replace: {uri: /realms/hellnet/identity/mfa/enroll/confirm}
                   remove: {headers: ["X-Forwarded-Prefix"]}
               - name: jwt
                 config: {key_claim_name: iss, claims_to_verify: [exp], maximum_expiration: 900, run_on_preflight: false}
@@ -1076,7 +1171,7 @@ data:
                 config: {allowed_payload_size: 4, size_unit: kilobytes, require_content_length: false}
               - name: request-transformer
                 config:
-                  replace: {uri: /realms/hellnet/hellnet-identity/mfa/disable}
+                  replace: {uri: /realms/hellnet/identity/mfa/disable}
                   remove: {headers: ["X-Forwarded-Prefix"]}
               - name: jwt
                 config: {key_claim_name: iss, claims_to_verify: [exp], maximum_expiration: 900, run_on_preflight: false}
