@@ -191,11 +191,10 @@ spec:
     - fromEndpoints:
         - matchLabels:
             app: keycloak
-    # Kong (iam-system): caminho interno para a extensao identity (/realms/hellnet/identity/*)
+    # kong-identity (ns identity): caminho interno para a extensao identity (/realms/hellnet/identity/*)
     - fromEndpoints:
         - matchLabels:
-            k8s:io.kubernetes.pod.namespace: iam-system
-            app: kong
+            app: kong-identity
       toPorts:
         - ports:
             - port: "8080"

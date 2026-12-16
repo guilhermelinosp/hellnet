@@ -16,7 +16,8 @@ items:
     namespace: tools
   spec:
     instances: 2
-    imageName: ghcr.io/cloudnative-pg/postgresql:18
+    # Imagem com PostGIS (mesma base Debian/PG 18 do cluster; collation C em todos os bancos => troca sem REINDEX)
+    imageName: ghcr.io/cloudnative-pg/postgis:18-3.6-standard-trixie
     enableSuperuserAccess: true
     # Role/banco da plataforma de estudos Hellnet (senha no Secret hellnet-db, criado por `make hellnet-db-secret`)
     managed:
@@ -27,6 +28,13 @@ items:
         connectionLimit: 20
         passwordSecret:
           name: hellnet-db
+      # Mapa ao vivo (servico live): senha no Secret live-db (basic-auth), criado so no cluster
+      - name: live
+        ensure: present
+        login: true
+        connectionLimit: 20
+        passwordSecret:
+          name: live-db
     superuserSecret:
       name: postgres-superuser
     storage:
@@ -49,6 +57,19 @@ items:
     owner: hellnet
     cluster:
       name: postgres-lh
+- apiVersion: postgresql.cnpg.io/v1
+  kind: Database
+  metadata:
+    name: live
+    namespace: tools
+  spec:
+    name: live
+    owner: live
+    cluster:
+      name: postgres-lh
+    extensions:
+    - name: postgis
+      ensure: present
 - apiVersion: v1
   kind: Service
   metadata:
