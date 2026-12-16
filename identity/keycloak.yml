@@ -1,3 +1,4 @@
+
 # Keycloak 26.8.2 (IdP do Hellnet), gerenciado pelo Keycloak Operator 26.8.2 (mesma versao; a imagem do servidor vem
 # do proprio operador, RELATED_IMAGE_KEYCLOAK, entao operador e servidor nao divergem).
 # TLS termina no Gateway Cilium; Gateway -> pod e HTTP dentro do cluster. O Keycloak enxerga https pelo
@@ -13,6 +14,16 @@ metadata:
     argocd.argoproj.io/sync-wave: "3"
     argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
 spec:
+  telemetry:
+    serviceName: hellnet-keycloak
+    resourceAttributes:
+      service.namespace: identity
+  tracing:
+    enabled: true
+    endpoint: http://alloy.observability.svc.cluster.local:4317
+    protocol: grpc
+    samplerType: parentbased_traceidratio
+    samplerRatio: 1.0
   instances: 1
   # Keycloak 26.8.2 (mesmo digest-base do Operator) + extensao identity (hellnet-iam/platform/keycloak-spi/Dockerfile).
   image: ghcr.io/guilhermelinosp/hkeycloak:26.8.2-spi1.8.0@sha256:96457418780fb3fa82ab121b840e81a3d73a4f17dc3685a27f339a9d669669da
