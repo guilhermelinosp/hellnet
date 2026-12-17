@@ -26,7 +26,7 @@ spec:
     samplerRatio: 1.0
   instances: 1
   # Keycloak 26.8.2 (mesmo digest-base do Operator) + extensao identity (hellnet-iam/platform/keycloak-spi/Dockerfile).
-  image: ghcr.io/guilhermelinosp/hkeycloak:26.8.2-spi1.8.0@sha256:96457418780fb3fa82ab121b840e81a3d73a4f17dc3685a27f339a9d669669da
+  image: ghcr.io/guilhermelinosp/hkeycloak:26.8.2-spi1.8.1@sha256:2e4341c48caf279b78392aba2f0fedf351c2adb4f19e45c544dc4fd47ae17758
   db:
     vendor: postgres
     host: keycloak-db-rw
